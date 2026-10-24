@@ -58,6 +58,11 @@ export function registerWorktreeInterception(pi: ExtensionAPI, deps: { handler: 
   });
 
   // --- System prompt update for worktree CWD and .featyard/ storage warning ---
+  // NOTE: pi >= 1.2.0 fires before_agent_start for user prompts AND for custom-message
+  // runs started by pi.sendMessage(..., { triggerTurn: true }) — the event is a union and
+  // only `systemPrompt` is common to both branches (which is all this handler touches).
+  // featyard does not use triggerTurn today; if it ever does, this handler will (correctly)
+  // rewrite the CWD line and append the .featyard/ instruction on those runs too.
   pi.on("before_agent_start", async (event, _ctx) => {
     let modified = event.systemPrompt;
     const wtx = getActiveWorktreeContext(handler);
