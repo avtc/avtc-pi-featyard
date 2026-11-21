@@ -120,6 +120,17 @@ function getDefaultGlobalDir(): string {
   return join(homedir(), ".pi");
 }
 
+/**
+ * The global config file. A host that keeps its config elsewhere names the file in
+ * `PI_FY_CONFIG_GLOBAL_PATH` (absolute); it applies when the caller asks for the default
+ * directory. `PI_FY_CONFIG_PROJECT_PATH` names the project file relative to the working directory.
+ */
+function resolveGlobalConfigPath(globalDir: string | null): string {
+  const hostPath = process.env.PI_FY_CONFIG_GLOBAL_PATH;
+  if (globalDir === null && hostPath) return hostPath;
+  return join(globalDir ?? getDefaultGlobalDir(), "agent", "settings.json");
+}
+
 /** Read featyard sections from global and project config files. */
 function readConfigSections(
   globalDir: string | null,
@@ -128,12 +139,12 @@ function readConfigSections(
   globalSection: Record<string, unknown> | null;
   projectSection: Record<string, unknown> | null;
 } {
-  const globalPath = join(globalDir ?? getDefaultGlobalDir(), "agent", "settings.json");
+  const globalPath = resolveGlobalConfigPath(globalDir);
   const globalSection = extractFeatyardSection(readJsonFile(globalPath));
 
   let projectSection: Record<string, unknown> | null = null;
   if (cwd) {
-    const projectPath = join(cwd, ".pi", "settings.json");
+    const projectPath = join(cwd, process.env.PI_FY_CONFIG_PROJECT_PATH ?? join(".pi", "settings.json"));
     projectSection = extractFeatyardSection(readJsonFile(projectPath));
   }
 

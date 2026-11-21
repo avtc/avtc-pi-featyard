@@ -37,6 +37,13 @@ const ENV_KEYS = [
   // featyard .featyard junction external-storage home override (set below to a temp dir
   // so tests never create junctions under the real ~/.pi/featyard/artifacts/)
   "PI_FY_HOME",
+  // Host integration variables: a host other than pi sets these
+  "PI_FY_HOST",
+  "PI_FY_CAP_NESTED_SUBAGENTS",
+  "PI_FY_CAP_SUBAGENT_PLUGIN_TOOLS",
+  "PI_FY_CONFIG_GLOBAL_PATH",
+  "PI_FY_CONFIG_PROJECT_PATH",
+  "PI_FY_DATA_DIR",
 ] as const;
 
 const savedGlobals: Record<string, unknown> = {};
