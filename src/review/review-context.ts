@@ -10,6 +10,7 @@
  */
 
 import type { Phase } from "../phases/phase-progression.js";
+import { dispatchCall } from "../prompts/host-vocabulary.js";
 
 /**
  * Check if a task is a commit task (not a review fix task).
@@ -37,6 +38,11 @@ export function reviewSkillName(phase: "design" | "plan"): "fy-design-review" | 
   return phase === "design" ? "fy-design-review" : "fy-plan-review";
 }
 
+const DESIGN_REVIEWER_TASK =
+  "Review the design document for design mistakes. Read the design doc and relevant project files, then output findings following the fy-design-review skill format.";
+const PLAN_REVIEWER_TASK =
+  "Review the implementation plan against the design document for gaps, inconsistencies, and mistakes. Read both documents and relevant project files, then output findings.";
+
 /**
  * Compute the review method string for design/plan review iteration skills.
  */
@@ -44,9 +50,9 @@ export function computeReviewMethod(isDesign: boolean, settings: { planReviewMod
   const mode = settings.planReviewMode;
   if (mode === "parallel-subagents") {
     if (isDesign) {
-      return "Dispatch reviewer: `subagent({ agent: 'fy-design-reviewer', task: 'Review the design document for design mistakes. Read the design doc and relevant project files, then output findings following the fy-design-review skill format.' })`";
+      return `Dispatch reviewer: \`${dispatchCall({ agent: "fy-design-reviewer", task: DESIGN_REVIEWER_TASK }, "'")}\``;
     } else {
-      return "Dispatch reviewer: `subagent({ agent: 'fy-plan-reviewer', task: 'Review the implementation plan against the design document for gaps, inconsistencies, and mistakes. Read both documents and relevant project files, then output findings.' })`";
+      return `Dispatch reviewer: \`${dispatchCall({ agent: "fy-plan-reviewer", task: PLAN_REVIEWER_TASK }, "'")}\``;
     }
   }
   if (isDesign) {

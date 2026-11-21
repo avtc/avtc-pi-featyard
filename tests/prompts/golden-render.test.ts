@@ -37,7 +37,7 @@ describe("golden render (pi host)", () => {
 
   for (const goldenCase of cases) {
     test(`renders ${goldenCase.name}`, async () => {
-      const artifacts = await renderGoldenArtifacts(goldenCase);
+      const artifacts = await renderGoldenArtifacts(goldenCase, {});
       for (const [name, text] of Object.entries(artifacts)) {
         // The subagent prompt transformer runs the generic pass only, which has no handler for the
         // worktree-context marker: agent bodies keep it.

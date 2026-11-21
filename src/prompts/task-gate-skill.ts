@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 avtc <tarasenkov@gmail.com>
 
+import { dispatchCall } from "./host-vocabulary.js";
+
 /**
  * The dispatched per-task gate mini-skill (`fy-task-gate`).
  *
@@ -72,7 +74,7 @@ export function buildTaskGateSkill(
   const verifySection = runVerifier
     ? `
 #### Verify
-Spawn fy-task-verifier — \`subagent({ agent: "fy-task-verifier", task: "..." })\`.
+Spawn fy-task-verifier — \`${dispatchCall({ agent: "fy-task-verifier", task: "..." }, '"')}\`.
 Task prompt: diff base (the commit before this task's first commit — fixed across all verify rounds; if unknown, find it with \`git log\`), diff head (current HEAD).
 Treat \`⏭️ deferred\` like \`❌ missing\`: the work is not done.
 `
@@ -81,7 +83,7 @@ Treat \`⏭️ deferred\` like \`❌ missing\`: the work is not done.
   const reviewSection = runReviewer
     ? `
 #### Review
-Spawn fy-general-reviewer — \`subagent({ agent: "fy-general-reviewer", task: "..." })\`.
+Spawn fy-general-reviewer — \`${dispatchCall({ agent: "fy-general-reviewer", task: "..." }, '"')}\`.
 Task prompt: implementer's report, diff base (the commit before this task's first commit — fixed across all review rounds; if unknown, find it with \`git log\`), diff head (current HEAD).
 `
     : "";

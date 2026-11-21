@@ -57,9 +57,7 @@ Use fy-researcher subagents for any question about code behavior, dependencies, 
 - State assumptions as facts. When uncertain, flag "needs investigation".
 
 ```ts
-subagent({
-  tasks: [{ agent: "fy-researcher", task: "<what to investigate and where to write findings>" }]
-})
+{{PI_FY_DISPATCH_EXAMPLE:researcher}}
 ```
 
 ## Architecture

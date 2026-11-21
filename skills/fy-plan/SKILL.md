@@ -26,9 +26,7 @@ If the design omits, contradicts, or is ambiguous about something the implementa
 **If a fy-researcher fails:** retry once with narrower scope; else proceed and note the gap.
 
 ```ts
-subagent({
-  tasks: [{ agent: "fy-researcher", task: "<what to investigate and where to write findings>" }]
-})
+{{PI_FY_DISPATCH_EXAMPLE:researcher}}
 ```
 
 ## Architecture

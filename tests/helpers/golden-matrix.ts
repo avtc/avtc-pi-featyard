@@ -159,11 +159,28 @@ function makeGoldenState(cwd: string, phase: GoldenPhase): FeatureState {
 }
 
 /**
- * Render every prompt artifact for one case through the real template pipeline:
+ * Render every prompt artifact for one case through the real template pipeline, with `hostEnv`
+ * set for the duration (the host integration variables):
  * each skill, each agent body (fresh and fork), the task-gate block and the finish instructions.
  * Returns artifact name → normalized text.
  */
-export async function renderGoldenArtifacts(goldenCase: GoldenCase): Promise<Record<string, string>> {
+export async function renderGoldenArtifacts(
+  goldenCase: GoldenCase,
+  hostEnv: Record<string, string>,
+): Promise<Record<string, string>> {
+  const savedEnv = Object.fromEntries(Object.keys(hostEnv).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, hostEnv);
+  try {
+    return await renderArtifacts(goldenCase);
+  } finally {
+    for (const [key, value] of Object.entries(savedEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+async function renderArtifacts(goldenCase: GoldenCase): Promise<Record<string, string>> {
   setTestSettings(null);
   const cwd = withTempCwd();
   initGitDir(cwd);

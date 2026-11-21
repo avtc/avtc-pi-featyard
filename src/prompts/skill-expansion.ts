@@ -17,6 +17,7 @@ import {
   buildWorktreeInteractiveSection,
   type FinishContext,
 } from "../prompts/finish-instructions.js";
+import { dispatchCall } from "../prompts/host-vocabulary.js";
 import { expandSkillCommand as _expandSkillCommand } from "../prompts/skill-block-builder.js";
 import { substitutePlaceholders } from "../prompts/template-engine.js";
 import { IMPLEMENTER_GUIDANCE } from "../prompts/text-blocks.js";
@@ -104,7 +105,7 @@ export function substituteTemplates(
           "Dispatch an fy-implementer subagent:",
           "",
           "```ts",
-          'subagent({ agent: "fy-implementer", task: "... task prompt ..." })',
+          dispatchCall({ agent: "fy-implementer", task: "... task prompt ..." }, '"'),
           "```",
           "",
           "Task prompt should include: task number, design section, scene-setting context (dependencies from previous tasks), working directory.",

@@ -42,9 +42,7 @@ When a review finding needs code verification, decide:
 
 Derive the output path from your report file — append `-agent-N` before `.md`.
 ```ts
-subagent({
-  tasks: [{ agent: "fy-researcher", task: "<narrow verification task>. Write to: <report-file-stem>-agent-N.md" }]
-})
+{{PI_FY_DISPATCH_EXAMPLE:reviewer-researcher}}
 ```
 
 ## Output Format

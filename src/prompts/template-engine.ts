@@ -23,16 +23,17 @@ import {
   slugifyTaskDesignation,
 } from "../state/artifact-paths.js";
 import { worthNotesPath } from "../state/worth-notes.js";
+import { type DispatchExampleId, dispatchExample, nestedSubagentsEnabled } from "./host-vocabulary.js";
 import {
   ADDITIONAL_AREAS_OF_ATTENTION,
   ARCHITECTURE_PRINCIPLES,
-  COMPREHENSIVE_DISPATCH_TEMPLATE,
   COVERAGE_REVIEW_PROCESS,
+  comprehensiveDispatchTemplate,
   DOC_COVERAGE_PROCESS,
-  GENERAL_DISPATCH_TEMPLATE,
+  generalDispatchTemplate,
   IMPLEMENTER_GUIDANCE,
-  RESEARCHER_DELEGATION_SECTION,
-  VERIFY_PHASE_TEMPLATES,
+  researcherDelegationSection,
+  verifyPhaseTemplates,
 } from "./text-blocks.js";
 
 /** Default filesystem reference for report path builders. */
@@ -156,8 +157,8 @@ const PLACEHOLDER_HANDLERS: PlaceholderHandler[] = [
           : `Reviewer skip: threshold=${threshold}.`;
       const template =
         ctx.settings.featureReviewMode === "comprehensive"
-          ? COMPREHENSIVE_DISPATCH_TEMPLATE
-          : GENERAL_DISPATCH_TEMPLATE;
+          ? comprehensiveDispatchTemplate()
+          : generalDispatchTemplate();
       return ctx.text.replaceAll(this.marker, `${skipInstruction}\n\n${template}`);
     },
   },
@@ -191,8 +192,19 @@ const PLACEHOLDER_HANDLERS: PlaceholderHandler[] = [
         if (phases === "off") return "";
         const phaseList = phases.includes("+") ? phases.split("+") : [phases];
         if (!phaseList.includes(phase)) return "";
-        return (VERIFY_PHASE_TEMPLATES[phase] ?? "").replaceAll("{{PI_FY_VERIFY_ITERATIONS}}", String(iterations));
+        return (verifyPhaseTemplates()[phase] ?? "").replaceAll("{{PI_FY_VERIFY_ITERATIONS}}", String(iterations));
       });
+    },
+  },
+
+  // A subagent dispatch example, in the dispatch syntax of the host that runs the workflow
+  {
+    marker: "{{PI_FY_DISPATCH_EXAMPLE:",
+    handle(ctx) {
+      return ctx.text.replace(
+        /\{\{PI_FY_DISPATCH_EXAMPLE:(researcher|reviewer-researcher)\}\}/g,
+        (_match, id: DispatchExampleId) => dispatchExample(id),
+      );
     },
   },
 
@@ -365,7 +377,7 @@ const PLACEHOLDER_HANDLERS: PlaceholderHandler[] = [
     handle(ctx) {
       return ctx.text.replaceAll(
         this.marker,
-        ctx.settings.nestedResearchers === "on" ? RESEARCHER_DELEGATION_SECTION : "",
+        ctx.settings.nestedResearchers === "on" && nestedSubagentsEnabled() ? researcherDelegationSection() : "",
       );
     },
   },

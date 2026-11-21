@@ -6,92 +6,95 @@
 // Split out of template-substitution so the prompt content is browsable apart from
 // the substitution mechanics.
 
+import { dispatchBlock, dispatchCall } from "./host-vocabulary.js";
+
 /** General reviewer dispatch template — single generalist reviewer. */
-export const GENERAL_DISPATCH_TEMPLATE = [
-  "Dispatch the fy-general-reviewer as a subagent:",
-  "",
-  "```ts",
-  "subagent({",
-  '  tasks: [{ agent: "fy-general-reviewer", task: `<filled template>` }],',
-  "})",
-  "```",
-  "",
-  "**Template for the reviewer task:**",
-  "",
-  "```",
-  "Review the following changed files for all quality aspects (SOLID, KISS, DRY, security, performance, testing, guidelines, requirements compliance):",
-  "**Changed files:**",
-  "<list of changed files with git diff summary>",
-  "",
-  "**Diff base:** <base SHA> — the commit before feature work began.",
-  "**HEAD:** <head SHA>",
-  "",
-  "Report findings using the standard issue format:",
-  "- ID: R<loopNumber>-<index>",
-  "- Severity: Critical | Important | Minor",
-  "- Category: <category>",
-  "- File: path/to/file:startLine-endLine (optional)",
-  "- Description: What is wrong and why",
-  "- Suggested fix: How to fix (optional)",
-  "",
-  'If no NEW issues found, report "No new issues found."',
-  "```",
-].join("\n");
+export const generalDispatchTemplate = (): string =>
+  [
+    "Dispatch the fy-general-reviewer as a subagent:",
+    "",
+    "```ts",
+    dispatchBlock([{ agent: "fy-general-reviewer", task: "<filled template>" }], "single-template"),
+    "```",
+    "",
+    "**Template for the reviewer task:**",
+    "",
+    "```",
+    "Review the following changed files for all quality aspects (SOLID, KISS, DRY, security, performance, testing, guidelines, requirements compliance):",
+    "**Changed files:**",
+    "<list of changed files with git diff summary>",
+    "",
+    "**Diff base:** <base SHA> — the commit before feature work began.",
+    "**HEAD:** <head SHA>",
+    "",
+    "Report findings using the standard issue format:",
+    "- ID: R<loopNumber>-<index>",
+    "- Severity: Critical | Important | Minor",
+    "- Category: <category>",
+    "- File: path/to/file:startLine-endLine (optional)",
+    "- Description: What is wrong and why",
+    "- Suggested fix: How to fix (optional)",
+    "",
+    'If no NEW issues found, report "No new issues found."',
+    "```",
+  ].join("\n");
 
 /** Comprehensive reviewer dispatch template — all 6 specialized reviewers. */
-export const COMPREHENSIVE_DISPATCH_TEMPLATE = [
-  "Dispatch ALL 6 specialized reviewers as parallel subagents. Do NOT skip any reviewer — each has a unique perspective that catches issues the others miss:",
-  "",
-  "- `fy-quality-reviewer` — SOLID, KISS, DRY, maintainability, naming",
-  "- `fy-testing-reviewer` — Test coverage, edge cases, mock quality",
-  "- `fy-security-reviewer` — Injection, auth, secrets, data exposure, input validation",
-  "- `fy-performance-reviewer` — Data processing, algorithms, loops, queries, caching",
-  "- `fy-guidelines-reviewer` — Project conventions, linting rules, architecture patterns, file organization",
-  "- `fy-requirements-reviewer` — Spec compliance: verify implementation matches plan/spec document",
-  "",
-  "```ts",
-  "subagent({",
-  "  tasks: [",
-  '    { agent: "fy-quality-reviewer", task: "<filled template>" },',
-  '    { agent: "fy-testing-reviewer", task: "<filled template>" },',
-  '    { agent: "fy-security-reviewer", task: "<filled template>" },',
-  '    { agent: "fy-performance-reviewer", task: "<filled template>" },',
-  '    { agent: "fy-guidelines-reviewer", task: "<filled template>" },',
-  '    { agent: "fy-requirements-reviewer", task: "<filled template>" },',
-  "  ],",
-  "})",
-  "```",
-  "",
-  "**Template for each reviewer task:**",
-  "",
-  "```",
-  "Review the following changed files for <specialty>:",
-  "**Changed files:**",
-  "<list of changed files with git diff summary>",
-  "",
-  "**Diff base:** <base SHA> — the commit before feature work began.",
-  "**HEAD:** <head SHA>",
-  "",
-  "Review each file and report only NEW findings using the issue format:",
-  "- ID: R<loopNumber>-<index>",
-  "- Severity: Critical | Important | Minor",
-  "- Category: <specialty-category>",
-  "- File: path/to/file:startLine-endLine (optional)",
-  "- Description: What is wrong and why",
-  "- Suggested fix: How to fix (optional)",
-  "",
-  'If no NEW issues found in your specialty area, report "No new issues found."',
-  "```",
-].join("\n");
+export const comprehensiveDispatchTemplate = (): string =>
+  [
+    "Dispatch ALL 6 specialized reviewers as parallel subagents. Do NOT skip any reviewer — each has a unique perspective that catches issues the others miss:",
+    "",
+    "- `fy-quality-reviewer` — SOLID, KISS, DRY, maintainability, naming",
+    "- `fy-testing-reviewer` — Test coverage, edge cases, mock quality",
+    "- `fy-security-reviewer` — Injection, auth, secrets, data exposure, input validation",
+    "- `fy-performance-reviewer` — Data processing, algorithms, loops, queries, caching",
+    "- `fy-guidelines-reviewer` — Project conventions, linting rules, architecture patterns, file organization",
+    "- `fy-requirements-reviewer` — Spec compliance: verify implementation matches plan/spec document",
+    "",
+    "```ts",
+    dispatchBlock(
+      [
+        "fy-quality-reviewer",
+        "fy-testing-reviewer",
+        "fy-security-reviewer",
+        "fy-performance-reviewer",
+        "fy-guidelines-reviewer",
+        "fy-requirements-reviewer",
+      ].map((agent) => ({ agent, task: "<filled template>" })),
+      "list",
+    ),
+    "```",
+    "",
+    "**Template for each reviewer task:**",
+    "",
+    "```",
+    "Review the following changed files for <specialty>:",
+    "**Changed files:**",
+    "<list of changed files with git diff summary>",
+    "",
+    "**Diff base:** <base SHA> — the commit before feature work began.",
+    "**HEAD:** <head SHA>",
+    "",
+    "Review each file and report only NEW findings using the issue format:",
+    "- ID: R<loopNumber>-<index>",
+    "- Severity: Critical | Important | Minor",
+    "- Category: <specialty-category>",
+    "- File: path/to/file:startLine-endLine (optional)",
+    "- Description: What is wrong and why",
+    "- Suggested fix: How to fix (optional)",
+    "",
+    'If no NEW issues found in your specialty area, report "No new issues found."',
+    "```",
+  ].join("\n");
 
 /** Deferred-as-finding rule — treat a `⏭️ deferred` verifier outcome as a finding, not an escape. */
 export const DEFERRED_IS_A_FINDING =
   "`⏭️ deferred` is a finding, not an escape — treat it like `❌ missing`: the work is not done, implement it.";
 
 /** Verify phase templates — full verifier spawn instruction blocks. */
-export const VERIFY_PHASE_TEMPLATES: Record<"verify" | "plan", string> = {
+export const verifyPhaseTemplates = (): Record<"verify" | "plan", string> => ({
   verify: [
-    '1. **Spawn fy-feature-verifier subagent** — `subagent({ agent: "fy-feature-verifier", task: "..." })`.',
+    `1. **Spawn fy-feature-verifier subagent** — \`${dispatchCall({ agent: "fy-feature-verifier", task: "..." }, '"')}\`.`,
     "Always run this verification — NEVER skip, even if you think there is nothing new to verify.",
     "2. **If issues found:** Use `todo_add` with `parentId` set to the currently active todo item to create sub-items for all issues (single call, multiple items). Fix them one at a time. After all fixes, commit. Then re-init the todo list (`todo_init` with `overwrite: true`) with a fresh cycle: [spawn verifier, fix issues, run build/lint/tests, call phase_ready], and return to step 1. Max iterations: {{PI_FY_VERIFY_ITERATIONS}}. After max attempts, escalate to user.",
     DEFERRED_IS_A_FINDING,
@@ -99,14 +102,14 @@ export const VERIFY_PHASE_TEMPLATES: Record<"verify" | "plan", string> = {
   ].join("\n"),
   plan: [
     "1. Load the design document.",
-    '2. Spawn `fy-plan-verifier` subagent — `subagent({ agent: "fy-plan-verifier", task: "..." })`.',
+    `2. Spawn \`fy-plan-verifier\` subagent — \`${dispatchCall({ agent: "fy-plan-verifier", task: "..." }, '"')}\`.`,
     "Always run this verification — NEVER skip, even if you think there is nothing new to verify.",
     "3. If fy-plan-verifier finds issues: fix the plan, then re-dispatch fy-plan-verifier to confirm fixes. Max iterations: {{PI_FY_VERIFY_ITERATIONS}}. After max attempts, escalate to user.",
     DEFERRED_IS_A_FINDING,
     "4. If all ✅: proceed to `phase_ready`",
     "5. **Fallback:** If fy-plan-verifier subagent fails (timeout, crash, error), retry once. If still fails, fall back to the manual per-point checklist: re-init the todo list (`todo_init` with `overwrite: true`) with one item per design point, verify each has a corresponding plan task.",
   ].join("\n"),
-};
+});
 
 /**
  * Architecture principles — injected by {{PI_FY_ARCHITECTURE_PRINCIPLES}}.
@@ -257,23 +260,25 @@ export const IMPLEMENTER_GUIDANCE = [
 ].join("\n");
 
 /** Researcher delegation section — injected by {{PI_FY_RESEARCHER_DELEGATION}} when nestedResearchers is "on". */
-export const RESEARCHER_DELEGATION_SECTION = [
-  "## Delegation",
-  "",
-  "When the investigation covers multiple independent sub-areas (multiple modules, long call chains, broad subsystems), delegate each to a nested `fy-researcher` subagent in parallel after mapping the landscape yourself.",
-  "",
-  "- **Delegate a part, not the whole task** — split your investigation into narrower scopes, not a repeat of it",
-  "- **Map before delegating** — do the initial `find`/`grep` yourself; delegate only after you know what sub-areas exist",
-  "- **Don't delegate single lookups** — do them yourself",
-  "- **Hierarchical output files** — append `.N` to your file stem: `feature-agent-1.md` → `feature-agent-1.1.md`",
-  "- **Synthesize, don't concatenate** — connect findings across nested reports, note relationships and gaps",
-  "",
-  "```ts",
-  "subagent({",
-  "  tasks: [",
-  '    { agent: "fy-researcher", task: "<narrow sub-task>. Write to: <your-path>-agent-X.1.md" },',
-  '    { agent: "fy-researcher", task: "<narrow sub-task>. Write to: <your-path>-agent-X.2.md" },',
-  "  ],",
-  "})",
-  "```",
-].join("\n");
+export const researcherDelegationSection = (): string =>
+  [
+    "## Delegation",
+    "",
+    "When the investigation covers multiple independent sub-areas (multiple modules, long call chains, broad subsystems), delegate each to a nested `fy-researcher` subagent in parallel after mapping the landscape yourself.",
+    "",
+    "- **Delegate a part, not the whole task** — split your investigation into narrower scopes, not a repeat of it",
+    "- **Map before delegating** — do the initial `find`/`grep` yourself; delegate only after you know what sub-areas exist",
+    "- **Don't delegate single lookups** — do them yourself",
+    "- **Hierarchical output files** — append `.N` to your file stem: `feature-agent-1.md` → `feature-agent-1.1.md`",
+    "- **Synthesize, don't concatenate** — connect findings across nested reports, note relationships and gaps",
+    "",
+    "```ts",
+    dispatchBlock(
+      [
+        { agent: "fy-researcher", task: "<narrow sub-task>. Write to: <your-path>-agent-X.1.md" },
+        { agent: "fy-researcher", task: "<narrow sub-task>. Write to: <your-path>-agent-X.2.md" },
+      ],
+      "list",
+    ),
+    "```",
+  ].join("\n");
