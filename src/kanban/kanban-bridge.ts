@@ -14,6 +14,7 @@ import {
 } from "../commands/kanban-commands.js";
 import { log } from "../log.js";
 import type { PiKanbanBridge } from "../shared/types.js";
+import { featyardDataRoot } from "../state/data-root.js";
 import { registerAddToBacklogTool } from "../tools/add-to-backlog.js";
 import { cleanupStoppedAgents as _cleanupStoppedAgents } from "./auto-agent/auto-agent-cleanup.js";
 import { KanbanDatabase } from "./data/kanban-database.js";
@@ -75,7 +76,7 @@ async function getDatabase(): Promise<KanbanDatabase> {
         "Call setDatabaseInstance(db) or setDatabase(db) before exercising this code path.",
     );
   }
-  const dataDir = join(homedir(), ".pi", "featyard", "kanban");
+  const dataDir = join(featyardDataRoot(homedir()), "kanban");
   const instance = await KanbanDatabase.create(dataDir);
   ensureBridge();
   (globalThis.__piKanban as PiKanbanBridge).database = instance;

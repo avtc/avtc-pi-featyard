@@ -35,6 +35,7 @@ import {
 import * as path from "node:path";
 
 import { log } from "../log.js";
+import { featyardDataRoot, hostDataRoot } from "./data-root.js";
 
 /** Normalize backslashes to forward slashes for cross-platform path comparison. */
 function toForwardSlashes(p: string): string {
@@ -139,6 +140,8 @@ export function resolveDesignsDirs(externalDir: string, cwd: string): string[] {
  * rename is logged + skipped and retried on the next load — it never propagates.
  */
 function migrateLegacyBase(homeDir: string): void {
+  // A host-set data root never held the legacy base.
+  if (hostDataRoot() !== null) return;
   const oldBase = path.join(homeDir, ".pi", "feature-flow");
   const newBase = path.join(homeDir, ".pi", "featyard");
   if (!existsSync(oldBase) || existsSync(newBase)) return;
@@ -243,7 +246,7 @@ export function ensureFeatyardJunction(
 
   // 2. Munge to session-style key + locate external storage.
   const key = mungeSessionKey(projectRoot);
-  const externalDir = path.join(homeDir, ".pi", "featyard", "artifacts", key);
+  const externalDir = path.join(featyardDataRoot(homeDir), "artifacts", key);
 
   // 3. Create the external storage dir (idempotent mkdir). Standard subdirs
   //    (task-plans/research/reviews/feature-state) are NOT pre-created: every writer

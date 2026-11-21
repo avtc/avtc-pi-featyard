@@ -17,6 +17,7 @@ import { createGenerateTitleCallback } from "../kanban/kanban-generate-title.js"
 import { createServer } from "../kanban/kanban-server.js";
 import { log } from "../log.js";
 import { DEFAULT_GLOBAL_DIR, getSettings, loadFeatyardConfig, NO_CWD_OVERRIDE } from "../settings/settings-ui.js";
+import { featyardDataRoot } from "../state/data-root.js";
 
 /** AutoAgentStateMachine (type-only alias to avoid repeating the inline import across findAgent* helpers). */
 type AutoAgent = import("../kanban/auto-agent/auto-agent-state-machine.js").AutoAgentStateMachine;
@@ -121,7 +122,7 @@ export function registerKanbanCommands(pi: ExtensionAPI, ctx: KanbanContext): vo
       const database = await getDatabase();
       const config = loadFeatyardConfig(DEFAULT_GLOBAL_DIR, NO_CWD_OVERRIDE);
       const desiredPort = config["kanban-port"] ?? 0;
-      const dataDir = join(homedir(), ".pi", "featyard", "kanban");
+      const dataDir = join(featyardDataRoot(homedir()), "kanban");
       const staticDir = join(__dirname, "../kanban/kanban-board-ui");
 
       if (!getSharedServer()) {
