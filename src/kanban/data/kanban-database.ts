@@ -142,10 +142,12 @@ export class KanbanDatabase {
 
     const db = new DatabaseSync(dbPath);
 
+    // Wait up to 5s for a locked database instead of failing immediately. This is the
+    // first statement: any statement that runs before it has no timeout and fails with
+    // "database is locked" when another session holds the file at that moment.
+    db.exec("PRAGMA busy_timeout = 5000");
     // Enable WAL mode for safe concurrent multi-process access
     db.exec("PRAGMA journal_mode = WAL");
-    // Wait up to 5s for locked database instead of failing immediately
-    db.exec("PRAGMA busy_timeout = 5000");
     // NORMAL is safe with WAL and much faster than FULL
     db.exec("PRAGMA synchronous = NORMAL");
     // Enable foreign key enforcement (required for ON DELETE CASCADE)
