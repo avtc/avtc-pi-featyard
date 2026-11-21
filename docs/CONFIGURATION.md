@@ -264,3 +264,17 @@ All phases without a `stage-models` entry use `default-model`. In this example, 
 ```
 
 This ensures at least 2 review loops run (even if loop 1 finds no issues), up to a maximum of 7, using comprehensive review with parallel subagents — and the review stage uses round-robin model rotation if configured. (Values are stored as numbers; `maxFeatureReviewRounds: 0` skips auto-review.)
+
+---
+
+## Host Integration Variables
+
+featyard reads a few environment variables that a host other than pi sets when it runs the workflow. Under pi they stay unset and the defaults apply. You do not set them yourself.
+
+| Variable | Unset (pi) | When set |
+|----------|------------|----------|
+| `PI_FY_HOST` | Prompts dispatch subagents with pi's `subagent` tool | `claude`: prompts dispatch with the `Agent` tool and plugin-namespaced agent types |
+| `PI_FY_CAP_NESTED_SUBAGENTS` | A subagent may dispatch subagents of its own | `0`: the host has no nested dispatch, and the nested-researcher guidance is left out |
+| `PI_FY_CONFIG_GLOBAL_PATH` | `~/.pi/agent/settings.json` | Absolute path of the global model-override file |
+| `PI_FY_CONFIG_PROJECT_PATH` | `.pi/settings.json` | Path of the project model-override file, relative to the working directory |
+| `PI_FY_DATA_DIR` | `~/.pi/featyard` | Absolute path of the data root: the artifact store, its archive and the kanban data |
