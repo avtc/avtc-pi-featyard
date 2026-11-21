@@ -39,10 +39,7 @@ describe("golden render (pi host)", () => {
     test(`renders ${goldenCase.name}`, async () => {
       const artifacts = await renderGoldenArtifacts(goldenCase, {});
       for (const [name, text] of Object.entries(artifacts)) {
-        // The subagent prompt transformer runs the generic pass only, which has no handler for the
-        // worktree-context marker: agent bodies keep it.
-        const checked = name.startsWith("agent:") ? text.replaceAll("{{PI_FY_WORKTREE_CONTEXT}}", "") : text;
-        expect(checked, `${goldenCase.name} / ${name} leaves a placeholder unresolved`).not.toMatch(
+        expect(text, `${goldenCase.name} / ${name} leaves a placeholder unresolved`).not.toMatch(
           /\{\{PI_FY_[A-Z_:a-z|+-]*\}\}/,
         );
       }

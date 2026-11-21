@@ -16,6 +16,7 @@ import {
 } from "../../src/prompts/finish-instructions.js";
 import { expandSkillCommand, type GetAutoAgentCb, substituteTemplates } from "../../src/prompts/skill-expansion.js";
 import { buildTaskGateSkill } from "../../src/prompts/task-gate-skill.js";
+import { setHandlerRef } from "../../src/shared/workflow-refs.js";
 import type { FeatureSession } from "../../src/state/feature-session.js";
 import { createFeatureStateFromKanban, type FeatureState } from "../../src/state/feature-state.js";
 import { initGitDir } from "./git-template.js";
@@ -226,6 +227,7 @@ async function renderArtifacts(goldenCase: GoldenCase): Promise<Record<string, s
 
   const previousFeature = process.env.PI_FY_FEATURE;
   process.env.PI_FY_FEATURE = GOLDEN_SLUG;
+  setHandlerRef(sessionFor(state));
   try {
     const transform = captureAgentTransformer();
     const agents = listNames("agents", (entry) => (entry.name.endsWith(".md") ? entry.name.slice(0, -3) : null));
@@ -237,6 +239,7 @@ async function renderArtifacts(goldenCase: GoldenCase): Promise<Record<string, s
       }
     }
   } finally {
+    setHandlerRef(null);
     if (previousFeature === undefined) delete process.env.PI_FY_FEATURE;
     else process.env.PI_FY_FEATURE = previousFeature;
   }

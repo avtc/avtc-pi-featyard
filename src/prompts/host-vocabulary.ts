@@ -111,3 +111,27 @@ export function dispatchExample(id: DispatchExampleId): string {
   }
   return dispatchBlock([DISPATCH_EXAMPLES[id]], "single");
 }
+
+/** How tool paths reach the worktree the feature works in. */
+export function worktreeToolPathsNote(): string {
+  if (getDispatchHost() === "claude") {
+    return "The plugin redirects file and shell tools into the worktree automatically: a path under the main repo resolves inside the worktree, and shell commands start there.";
+  }
+  return "You are working in a git worktree. The extension rewrites all tool paths automatically — use relative paths as normal.";
+}
+
+/** How a dispatched subagent reaches the worktree. */
+export function worktreeDispatchNote(worktreePath: string): string {
+  if (getDispatchHost() === "claude") {
+    return "Subagents are redirected into the worktree the same way. The Agent tool takes no working directory.";
+  }
+  return `All subagent dispatches MUST include \`cwd: "${worktreePath}"\` — this applies to all modes: single (\`cwd\`), parallel (\`tasks[].cwd\`), and chain (\`chain[].cwd\`). Subagents without \`cwd\` start in the main repo, not the worktree.`;
+}
+
+/** The warning shown when the worktree could not be created. */
+export function worktreeCreationFailedNote(): string {
+  if (getDispatchHost() === "claude") {
+    return "⚠️ Worktree creation failed. You are working in the main repo directory.";
+  }
+  return "⚠️ Worktree creation failed. You are working in the main repo directory. Do NOT set cwd on subagent dispatches — let them inherit the main repo path.";
+}

@@ -17,7 +17,12 @@ import {
   buildWorktreeInteractiveSection,
   type FinishContext,
 } from "../prompts/finish-instructions.js";
-import { dispatchCall } from "../prompts/host-vocabulary.js";
+import {
+  dispatchCall,
+  worktreeCreationFailedNote,
+  worktreeDispatchNote,
+  worktreeToolPathsNote,
+} from "../prompts/host-vocabulary.js";
 import { expandSkillCommand as _expandSkillCommand } from "../prompts/skill-block-builder.js";
 import { substitutePlaceholders } from "../prompts/template-engine.js";
 import { IMPLEMENTER_GUIDANCE } from "../prompts/text-blocks.js";
@@ -57,9 +62,9 @@ function buildWorktreeContextSection(
     `- Feature branch: feature/${slug}`,
     `- Base branch: ${baseBranch}`,
     "",
-    "You are working in a git worktree. The extension rewrites all tool paths automatically — use relative paths as normal.",
+    worktreeToolPathsNote(),
     "",
-    `All subagent dispatches MUST include \`cwd: "${worktreePath}"\` — this applies to all modes: single (\`cwd\`), parallel (\`tasks[].cwd\`), and chain (\`chain[].cwd\`). Subagents without \`cwd\` start in the main repo, not the worktree.`,
+    worktreeDispatchNote(worktreePath),
     "",
     "To sync from base branch:",
     "1. `git remote` — check if remote exists",
@@ -68,6 +73,44 @@ function buildWorktreeContextSection(
     "",
     "Do NOT create or remove worktrees — the extension manages them.",
   ].join("\n");
+}
+
+/**
+ * Resolve the worktree-context marker: the worktree section while the active feature works in a
+ * worktree, a warning when the worktree could not be created, and nothing otherwise.
+ */
+export function resolveWorktreeContext(
+  text: string,
+  handler: FeatureSession | null,
+  featureState: FeatureState | null,
+): string {
+  // {{PI_FY_WORKTREE_CONTEXT}} — worktree paths, subagent CWD, sync commands
+  if (text.includes("{{PI_FY_WORKTREE_CONTEXT}}")) {
+    if (getSettings().branchPolicy === "worktree") {
+      const slug = handler?.getActiveFeatureSlug() ?? null;
+      if (!slug) {
+        // No active feature — expand to empty (not a worktree failure)
+        text = text.replaceAll("{{PI_FY_WORKTREE_CONTEXT}}", "");
+      } else {
+        const fsData = featureState;
+        if (fsData?.git?.worktreePath) {
+          const mainRepoPath = resolveMainRepoPathSync();
+          const baseBranch = fsData.git.baseBranch ?? getSettings().baseBranch ?? "main";
+          text = text.replaceAll(
+            "{{PI_FY_WORKTREE_CONTEXT}}",
+            buildWorktreeContextSection(fsData.git.worktreePath, slug, baseBranch, mainRepoPath),
+          );
+        } else {
+          // Worktree creation failed
+          text = text.replaceAll("{{PI_FY_WORKTREE_CONTEXT}}", worktreeCreationFailedNote());
+        }
+      }
+    } else {
+      // current-branch policy — no worktree context
+      text = text.replaceAll("{{PI_FY_WORKTREE_CONTEXT}}", "");
+    }
+  }
+  return text;
 }
 
 /**
@@ -132,35 +175,7 @@ export function substituteTemplates(
     text = text.replaceAll("{{PI_FY_WORTH_NOTES}}", instruction);
   }
 
-  // {{PI_FY_WORKTREE_CONTEXT}} — worktree paths, subagent CWD, sync commands
-  if (text.includes("{{PI_FY_WORKTREE_CONTEXT}}")) {
-    if (settings.branchPolicy === "worktree") {
-      const slug = handler?.getActiveFeatureSlug() ?? null;
-      if (!slug) {
-        // No active feature — expand to empty (not a worktree failure)
-        text = text.replaceAll("{{PI_FY_WORKTREE_CONTEXT}}", "");
-      } else {
-        const fsData = cachedFeatureState;
-        if (fsData?.git?.worktreePath) {
-          const mainRepoPath = resolveMainRepoPathSync();
-          const baseBranch = fsData.git.baseBranch ?? settings.baseBranch ?? "main";
-          text = text.replaceAll(
-            "{{PI_FY_WORKTREE_CONTEXT}}",
-            buildWorktreeContextSection(fsData.git.worktreePath, slug, baseBranch, mainRepoPath),
-          );
-        } else {
-          // Worktree creation failed
-          text = text.replaceAll(
-            "{{PI_FY_WORKTREE_CONTEXT}}",
-            "⚠️ Worktree creation failed. You are working in the main repo directory. Do NOT set cwd on subagent dispatches — let them inherit the main repo path.",
-          );
-        }
-      }
-    } else {
-      // current-branch policy — no worktree context
-      text = text.replaceAll("{{PI_FY_WORKTREE_CONTEXT}}", "");
-    }
-  }
+  text = resolveWorktreeContext(text, handler, cachedFeatureState ?? null);
 
   // {{PI_FY_FINISH_INSTRUCTIONS}}
   // 4 variants: branchPolicy × autoAgentActive

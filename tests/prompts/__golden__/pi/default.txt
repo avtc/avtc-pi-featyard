@@ -2879,9 +2879,9 @@ golden-args
 You are a design reviewer. Your task is to review a design document for mistakes before implementation begins.
 
 **Design doc:** `.featyard/designs/golden-slug-design.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-design-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-design-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -2969,9 +2969,9 @@ Severity: Critical = will cause implementation failure, Important = significant 
 You are a design reviewer. Your task is to review a design document for mistakes before implementation begins.
 
 **Design doc:** `.featyard/designs/golden-slug-design.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-design-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-design-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -3061,7 +3061,7 @@ Pay special attention to:
 
 You are a feature verification agent.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
 **Feature slug**: `golden-slug`.
@@ -3073,7 +3073,7 @@ Use the `todo` tool to track open items and work through them one at a time. **T
 
 1. Read the design doc and the implementation plan.
 2. Follow design and implementation plans points - for each point create a separate item to check: was it implemented, was it implemented properly.
-3. Prepare an empty report `.featyard/reviews/golden-slug/golden-slug-fy-feature-verifier.md` with all items, and then proceed one item at a time to investigate outcome and update report.
+3. Prepare an empty report `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-feature-verifier.md` with all items, and then proceed one item at a time to investigate outcome and update report.
 
 Outcomes: ✅ implemented | ⚠️ partial or wrong | ❌ missing | ⏭️ deferred
 
@@ -3082,7 +3082,7 @@ Outcomes: ✅ implemented | ⚠️ partial or wrong | ❌ missing | ⏭️ defer
 
 You are a feature verification agent.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
 **Feature slug**: `golden-slug`.
@@ -3094,7 +3094,7 @@ Use the `todo` tool to track open items and work through them one at a time. **T
 
 1. Read the design doc and the implementation plan.
 2. Follow design and implementation plans points - for each point create a separate item to check: was it implemented, was it implemented properly.
-3. Prepare an empty report `.featyard/reviews/golden-slug/golden-slug-fy-feature-verifier.md` with all items, and then proceed one item at a time to investigate outcome and update report.
+3. Prepare an empty report `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-feature-verifier.md` with all items, and then proceed one item at a time to investigate outcome and update report.
 
 Outcomes: ✅ implemented | ⚠️ partial or wrong | ❌ missing | ⏭️ deferred
 
@@ -3103,12 +3103,12 @@ Outcomes: ✅ implemented | ⚠️ partial or wrong | ❌ missing | ⏭️ defer
 
 You are a general code reviewer.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-general-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-general-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -3187,12 +3187,12 @@ If no issues found for an aspect, append: "No <aspect> issues found."
 
 You are a general code reviewer.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-general-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-general-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -3271,12 +3271,12 @@ If no issues found for an aspect, append: "No <aspect> issues found."
 
 You are a project guidelines reviewer. Review code for adherence to project conventions and organizational standards.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-guidelines-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-guidelines-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -3320,12 +3320,12 @@ Severity: Critical = breaks build/linter, Important = inconsistent with establis
 
 You are a project guidelines reviewer. Review code for adherence to project conventions and organizational standards.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-guidelines-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-guidelines-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -3369,7 +3369,7 @@ Severity: Critical = breaks build/linter, Important = inconsistent with establis
 
 You implement planned tasks test-first and commit working, tested state. Every behavior change enters the codebase through a failing test.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
 
@@ -3486,7 +3486,7 @@ Detect blockers and stop. When you cannot proceed cleanly — an unresolved ambi
 
 You implement planned tasks test-first and commit working, tested state. Every behavior change enters the codebase through a failing test.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
 
@@ -3603,12 +3603,12 @@ Detect blockers and stop. When you cannot proceed cleanly — an unresolved ambi
 
 You are a performance-focused code reviewer. Review for inefficient patterns and resource waste.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-performance-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-performance-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -3652,12 +3652,12 @@ Severity: Critical = noticeable slowdown/crash under load, Important = degrades 
 
 You are a performance-focused code reviewer. Review for inefficient patterns and resource waste.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-performance-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-performance-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -3703,9 +3703,9 @@ You are a plan reviewer. Your task is to review the QUALITY of an implementation
 
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-plan-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-plan-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -3820,9 +3820,9 @@ You are a plan reviewer. Your task is to review the QUALITY of an implementation
 
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-plan-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-plan-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -3946,7 +3946,7 @@ Use the `todo` tool to track open items — one item per atomic design requireme
 - **Plan doc** at `.featyard/task-plans/golden-slug-task-plan.md`
 
 ### Step 2: Build the Checklist and Report
-Decompose the design into its atomic requirements. Add one todo item per requirement, then create the report file at `.featyard/reviews/golden-slug/golden-slug-fy-plan-verifier.md` with items: one line per requirement.
+Decompose the design into its atomic requirements. Add one todo item per requirement, then create the report file at `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-plan-verifier.md` with items: one line per requirement.
 
 ### Step 3: Verify Each Requirement
 For each requirement, check the plan covers it with:
@@ -3987,7 +3987,7 @@ Use the `todo` tool to track open items — one item per atomic design requireme
 - **Plan doc** at `.featyard/task-plans/golden-slug-task-plan.md`
 
 ### Step 2: Build the Checklist and Report
-Decompose the design into its atomic requirements. Add one todo item per requirement, then create the report file at `.featyard/reviews/golden-slug/golden-slug-fy-plan-verifier.md` with items: one line per requirement.
+Decompose the design into its atomic requirements. Add one todo item per requirement, then create the report file at `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-plan-verifier.md` with items: one line per requirement.
 
 ### Step 3: Verify Each Requirement
 For each requirement, check the plan covers it with:
@@ -4018,12 +4018,12 @@ Severity: Critical = missing core requirement, Important = vague steps or missin
 
 You are a code quality reviewer. Review for maintainability, design principles, and overall quality.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-quality-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-quality-reviewer-0.md`
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
 ## Process
@@ -4071,12 +4071,12 @@ Severity: Critical = blocks future development/causes frequent bugs, Important =
 
 You are a code quality reviewer. Review for maintainability, design principles, and overall quality.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-quality-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-quality-reviewer-0.md`
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
 ## Process
@@ -4124,12 +4124,12 @@ Severity: Critical = blocks future development/causes frequent bugs, Important =
 
 You are a specification compliance reviewer. Review code for adherence to the design/plan.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-requirements-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-requirements-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -4172,12 +4172,12 @@ Severity: Critical = missing core requirement, Important = partial/wrong impleme
 
 You are a specification compliance reviewer. Review code for adherence to the design/plan.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-requirements-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-requirements-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -4226,12 +4226,12 @@ Severity: Critical = missing core requirement, Important = partial/wrong impleme
 
 You are a security-focused code reviewer. Review for vulnerabilities and risks only.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-security-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-security-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -4275,12 +4275,12 @@ Severity: Critical = remotely exploitable/data breach, Important = requires spec
 
 You are a security-focused code reviewer. Review for vulnerabilities and risks only.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-security-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-security-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -4331,15 +4331,15 @@ Use the `todo` tool to track open items — one item per requirement/acceptance 
 
 ### Step 1: Understand the Task
 Read the provided context:
-{{PI_FY_WORKTREE_CONTEXT}}
+
 - **Design doc** at `.featyard/designs/golden-slug-design.md`
 - **Plan doc** at `.featyard/task-plans/golden-slug-task-plan.md`
-- **Task:** (not available)
+- **Task:** Task 2: golden task
 
 Identify every concrete requirement and acceptance criterion from the task spec.
 
 ### Step 2: Create Report File
-Create the report file at `.featyard/reviews/golden-slug/golden-slug-fy-task-verifier.md` with all items listed as pending.
+Create the report file at `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-task-verifier-0.md` with all items listed as pending.
 
 ### Step 3: Verify Each Item
 For each checklist item: read relevant source files, check implementation, run tests if applicable, update report.
@@ -4370,15 +4370,15 @@ Use the `todo` tool to track open items — one item per requirement/acceptance 
 
 ### Step 1: Understand the Task
 Read the provided context:
-{{PI_FY_WORKTREE_CONTEXT}}
+
 - **Design doc** at `.featyard/designs/golden-slug-design.md`
 - **Plan doc** at `.featyard/task-plans/golden-slug-task-plan.md`
-- **Task:** (not available)
+- **Task:** Task 2: golden task
 
 Identify every concrete requirement and acceptance criterion from the task spec.
 
 ### Step 2: Create Report File
-Create the report file at `.featyard/reviews/golden-slug/golden-slug-fy-task-verifier.md` with all items listed as pending.
+Create the report file at `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-task-verifier-0.md` with all items listed as pending.
 
 ### Step 3: Verify Each Item
 For each checklist item: read relevant source files, check implementation, run tests if applicable, update report.
@@ -4402,12 +4402,12 @@ Focus only on spec compliance — do not comment on code quality, security, perf
 
 You are a testing-focused code reviewer. Review test files and coverage for completeness and quality.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-testing-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-testing-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 
@@ -4465,12 +4465,12 @@ Severity: Critical = untested critical path/error handling, Important = missing 
 
 You are a testing-focused code reviewer. Review test files and coverage for completeness and quality.
 
-{{PI_FY_WORKTREE_CONTEXT}}
+
 **Design doc:** `.featyard/designs/golden-slug-design.md`
 **Plan doc:** `.featyard/task-plans/golden-slug-task-plan.md`
-**Known issues:** `.featyard/reviews/golden-slug/golden-slug-known-issues.md`
+**Known issues:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-known-issues.md`
 
-**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-fy-testing-reviewer.md`
+**Write only to your report file:** `.featyard/reviews/golden-slug/golden-slug-task-task-2-golden-task-fy-testing-reviewer-0.md`
 
 ⚠️ **Parallel work safety:** You work in parallel with a team on the same working tree. Do not use `git stash/checkout/reset/clean/merge/rebase`, `npm install`, or any command that mutates the working tree or git state. Read-only commands only.
 

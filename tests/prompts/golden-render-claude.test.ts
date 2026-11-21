@@ -34,6 +34,7 @@ const CASES: ClaudeCase[] = [
   { name: "featureReviewMode=comprehensive", settings: { featureReviewMode: "comprehensive" }, env: CLAUDE },
   { name: "planReviewMode=in-session", settings: { planReviewMode: "in-session" }, env: CLAUDE },
   { name: "nestedResearchers=on", settings: { nestedResearchers: "on" }, env: CLAUDE },
+  { name: "branchPolicy=worktree", settings: { branchPolicy: "worktree" }, env: CLAUDE },
   {
     name: "nestedResearchers=on,nesting=off",
     settings: { nestedResearchers: "on" },
@@ -63,6 +64,7 @@ describe("golden render (claude host)", () => {
       for (const [name, text] of Object.entries(artifacts)) {
         const where = `${claudeCase.name} / ${name}`;
         expect(text, `${where} keeps pi dispatch syntax`).not.toContain("subagent(");
+        expect(text, `${where} tells the model to pass a working directory to a dispatch`).not.toContain("cwd:");
         expect(text, `${where} dispatches an agent type without the plugin namespace`).not.toMatch(
           /subagent_type: ["'`]fy-/,
         );

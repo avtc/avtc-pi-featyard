@@ -19,6 +19,7 @@ import { _kanbanModelRef } from "../kanban/kanban-bridge.js";
 import { generateTopic } from "../kanban/kanban-generate-topic.js";
 import { log } from "../log.js";
 import { getLoopCountForPhase } from "../phases/phase-transitions.js";
+import { resolveWorktreeContext } from "../prompts/skill-expansion.js";
 import { substitutePlaceholders } from "../prompts/template-engine.js";
 import { DEFAULT_GLOBAL_DIR, loadFeatyardConfig, resolveStageModelOnly } from "../settings/settings-ui.js";
 import { getActiveFeatureSlug, getHandlerRef } from "../shared/workflow-refs.js";
@@ -137,6 +138,10 @@ export function initSubagentIntegration(pi: ExtensionAPI): void {
       // Resolve FORK_CONTEXT_INJECTION first — needs context.isFork, only
       // available on this subagent path (not in substitutePlaceholders).
       systemPrompt = resolveForkContextInjection(systemPrompt, context.agentName, context.isFork);
+
+      // The worktree section is resolved here: the generic pass below has no handler for it.
+      const session = getHandlerRef();
+      systemPrompt = resolveWorktreeContext(systemPrompt, session, session?.getActiveFeatureState() ?? null);
 
       return substitutePlaceholders(systemPrompt, {
         agentName: context.agentName,

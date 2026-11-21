@@ -7,6 +7,9 @@ import {
   dispatchCall,
   dispatchExample,
   nestedSubagentsEnabled,
+  worktreeCreationFailedNote,
+  worktreeDispatchNote,
+  worktreeToolPathsNote,
 } from "../../src/prompts/host-vocabulary.js";
 
 /** The dispatch syntax follows the host: pi's `subagent` tool, or the Agent tool under PI_FY_HOST=claude. */
@@ -52,6 +55,23 @@ describe("host vocabulary", () => {
       process.env.PI_FY_CAP_NESTED_SUBAGENTS = "0";
       expect(dispatchBlock([reviewer], "single")).toBe(plain);
       expect(dispatchExample("reviewer-researcher")).toBe(example);
+    });
+  });
+
+  describe("worktree notes", () => {
+    test("pi tells the model to pass the worktree as the dispatch working directory", () => {
+      expect(worktreeDispatchNote("/repo/.worktrees/x")).toContain('cwd: "/repo/.worktrees/x"');
+      expect(worktreeToolPathsNote()).toContain("use relative paths as normal");
+      expect(worktreeCreationFailedNote()).toContain("Do NOT set cwd on subagent dispatches");
+    });
+
+    test("claude describes the automatic redirect and names no working directory parameter", () => {
+      process.env.PI_FY_HOST = "claude";
+      expect(worktreeDispatchNote("/repo/.worktrees/x")).not.toContain("cwd");
+      expect(worktreeToolPathsNote()).toContain("redirects file and shell tools into the worktree");
+      expect(worktreeCreationFailedNote()).toBe(
+        "⚠️ Worktree creation failed. You are working in the main repo directory.",
+      );
     });
   });
 
