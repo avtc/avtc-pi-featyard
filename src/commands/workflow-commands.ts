@@ -41,6 +41,7 @@ import {
   stateDir,
   syncAndSaveFeatureState,
 } from "../state/feature-state.js";
+import { lastHostSessionFile } from "../state/host-session-files.js";
 import { persistState } from "../state/state-persistence.js";
 import { worthNotesPointerFor } from "../state/worth-notes.js";
 import { NO_FEATURE_STATE, updateWidget } from "../ui/featyard-widget.js";
@@ -310,7 +311,10 @@ export function registerWorkflowCommands(deps: WorkflowCommandDeps): void {
           const selectedFeature = currentFeatures[featureIdx];
           if (selectedFeature) {
             const featureState = loadFeatureState(selectedFeature.featureSlug, DEFAULT_DIR);
-            const lastSession = featureState?.sessionFiles?.at(-1);
+            const lastSession = lastHostSessionFile(
+              featureState?.sessionFiles ?? null,
+              ctx.sessionManager?.getSessionFile?.() ?? null,
+            );
             if (lastSession && fs.existsSync(lastSession)) {
               setActiveFeatureEnv(selectedFeature.featureSlug);
               await ctx.switchSession(lastSession, {

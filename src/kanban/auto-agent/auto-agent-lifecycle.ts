@@ -18,6 +18,7 @@ import { substitutePlaceholders } from "../../prompts/template-engine.js";
 import { getSettings } from "../../settings/settings-ui.js";
 import { trackSessionFileInState } from "../../state/feature-management.js";
 import type { FeatureState } from "../../state/feature-state.js";
+import { lastHostSessionFile } from "../../state/host-session-files.js";
 import type { KanbanDatabase } from "../data/kanban-database.js";
 import type { Feature } from "../data/kanban-types.js";
 import { DEFAULT_NOTIFY_LEVEL } from "../kanban-bridge.js";
@@ -169,7 +170,10 @@ export async function activateFeature(
   }
 
   // --- Session management: ensure feature has a session file tracked ---
-  const lastSession = existingState?.sessionFiles?.at(-1);
+  const lastSession = lastHostSessionFile(
+    existingState?.sessionFiles ?? null,
+    ctx.sessionManager?.getSessionFile?.() ?? null,
+  );
 
   // Placeholder substitution function for skill expansion.
   // Uses the closure's `slug` (from result.feature.slug), NOT process.env.PI_FY_FEATURE
