@@ -1,0 +1,4 @@
+{
+  "__piCtx.refresh": "a method of featyard's own PiCtx object (src/shared/types.ts), not of pi's context: it keeps the parts of the context it is given, each of which the bridge emulates",
+  "__piCtx.notify": "a getter of featyard's own PiCtx object (src/shared/types.ts), not of pi's context: the ui.notify it kept, or a function that does nothing"
+}
