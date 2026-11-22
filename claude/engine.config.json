@@ -1,0 +1,34 @@
+{
+	"plugin": "featyard",
+	"extensions": ["avtc-pi-featyard", "avtc-pi-todo", "avtc-pi-parallel-work-guardrail"],
+	"replace": {
+		"avtc-pi-subagent": "subagent",
+		"avtc-pi-ui-components": "dialogs"
+	},
+	"skip": ["avtc-pi-subagent-ui-bridge", "avtc-pi-unstuck"],
+	"adapters": ["notification"],
+	"env": {
+		"PI_FY_HOST": "claude",
+		"PI_FY_CONFIG_GLOBAL_PATH": "${configDir}/pi-bridge/settings.json",
+		"PI_FY_CONFIG_PROJECT_PATH": ".claude/pi-bridge/settings.json"
+	},
+	"envResolve": {
+		"PI_FY_DATA_DIR": {
+			"fromEnv": "FEATYARD_DATA_DIR",
+			"adoptLink": {
+				"link": ".featyard",
+				"targetUnder": "${home}/.pi/featyard/artifacts",
+				"use": "${home}/.pi/featyard"
+			},
+			"default": "${configDir}/featyard"
+		}
+	},
+	"skills": {
+		"avtc-pi-featyard": "skills"
+	},
+	"dropAttachments": ["todo_reminder"],
+	"sessionDriving": "command",
+	"yieldTo": [],
+	"compactionLine": "featyard: compacting context at a workflow boundary.",
+	"dataDirVars": ["PI_FY_DATA_DIR"]
+}

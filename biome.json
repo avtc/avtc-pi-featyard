@@ -39,6 +39,15 @@
     }
   },
   "files": {
-    "includes": ["**", "!**/docs", "!**/*.md", "!**/*.json", "!**/*.html"]
+    "includes": [
+      "**",
+      "!**/docs",
+      "!**/*.md",
+      "!**/*.json",
+      "!**/*.html",
+      "!claude/.claude-plugin/types",
+      "!claude/hooks",
+      "!claude/types"
+    ]
   }
 }

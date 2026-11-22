@@ -1,0 +1,10 @@
+{
+	"name": "featyard",
+	"version": "1.2.5",
+	"description": "Predictable, deterministic feature development — deep upfront design, configurable comprehensive review and verification rigor, and auto-agents draining a backlog",
+	"author": {
+		"name": "avtc",
+		"email": "tarasenkov@gmail.com"
+	},
+	"types": "./types/index.d.ts"
+}
