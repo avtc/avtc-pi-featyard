@@ -147,12 +147,15 @@ export function createFakePi() {
   const handlers = new Map<string, Handler[]>();
   const appendedEntries: unknown[] = [];
   const sentMessages: { message: string; options?: unknown }[] = [];
+  /** The texts of the messages the extension sent on its own account (they are in `sentMessages` too). */
+  const ownMessages: string[] = [];
   const registeredCommands = new Map<string, unknown>();
 
   return {
     handlers,
     appendedEntries,
     sentMessages,
+    ownMessages,
     registeredCommands,
     api: {
       on(event: string, handler: Handler) {
@@ -191,6 +194,12 @@ export function createFakePi() {
       sendUserMessage(message: string, options: unknown | null) {
         sentMessages.push({ message, options });
       },
+      // The extension's own messages are captured with the person's: a test of the channel reads `ownMessages`.
+      sendMessage(message: { content: string }, options: { deliverAs?: string }) {
+        sentMessages.push({ message: message.content, options: { deliverAs: options.deliverAs } });
+        ownMessages.push(message.content);
+      },
+      registerMessageRenderer() {},
       // setModel/getModel: mutable so tests can override them for model-override tests
       setModel: async () => true,
       getModel: () => undefined,
@@ -512,6 +521,8 @@ export function captureTaskReadyAdvanceTool(): {
       toolDef = tool;
     },
     sendUserMessage: (text: string, options: { deliverAs?: string }) => sent.push({ text, options }),
+    sendMessage: (message: { content: string }, options: { deliverAs?: string }) =>
+      sent.push({ text: message.content, options: { deliverAs: options.deliverAs } }),
     appendEntry() {},
   } as unknown as ExtensionAPI;
   registerTaskReadyAdvance(pi, () => {});

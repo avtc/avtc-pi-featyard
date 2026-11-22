@@ -32,6 +32,7 @@ function createFakePi() {
       },
       registerTool() {},
       registerCommand() {},
+      registerMessageRenderer() {},
       appendEntry() {},
     },
   };

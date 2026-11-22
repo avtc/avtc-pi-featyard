@@ -101,6 +101,7 @@ describe("onFeatureCompletion actual lane check", () => {
       },
       appendEntry() {},
       sendUserMessage() {},
+      sendMessage() {},
     } as unknown as ExtensionAPI;
 
     const extension = kanbanExtension;
@@ -199,6 +200,7 @@ describe("onFeatureCompletion actual lane check", () => {
       },
       appendEntry() {},
       sendUserMessage() {},
+      sendMessage() {},
     } as unknown as ExtensionAPI;
 
     const extension = kanbanExtension;

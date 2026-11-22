@@ -52,6 +52,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { log } from "../log.js";
+import { sendOwnMessage } from "../shared/own-message.js";
 
 /** Delay (ms) before delivering the staged followUp after agent_settled. */
 export const DRAIN_DELAY_MS = 500;
@@ -78,7 +79,7 @@ export function schedulePostTurnFollowUp(text: string): void {
  * Schedule deferred delivery of the staged followUp (if any) after agent_settled.
  *
  * Called from the `agent_settled` handler. After {@link DRAIN_DELAY_MS}, delivers
- * the staged followUp via `pi.sendUserMessage(deliverAs: "followUp")`. At fire
+ * the staged followUp as the extension's own message. At fire
  * time pi is idle (no pending continuation), so the message starts a fresh agent
  * cycle — unless a user turn started during the delay, in which case it enqueues
  * behind it. Clears the slot and the timer regardless, so a followUp is delivered
@@ -93,7 +94,7 @@ export function schedulePostTurnDrain(pi: ExtensionAPI): void {
     pendingPostTurnFollowUp = null;
     if (text === null) return;
     log.info(`[workflow] post-turn followUp drained after agent_settled (${text.length} chars)`);
-    pi.sendUserMessage(text, { deliverAs: "followUp" });
+    sendOwnMessage(pi, text, "followUp");
   }, DRAIN_DELAY_MS);
 }
 

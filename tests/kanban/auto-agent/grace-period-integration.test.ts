@@ -63,6 +63,7 @@ function createFakeApi(): {
     },
     appendEntry() {},
     sendUserMessage() {},
+    sendMessage() {},
   } as unknown as ExtensionAPI;
 
   return { api, registeredCommands, eventHandlers };

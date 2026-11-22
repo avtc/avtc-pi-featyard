@@ -27,6 +27,7 @@ import { DEFAULT_NOTIFY_LEVEL } from "../kanban/kanban-bridge.js";
 import type { KanbanContext } from "../kanban/kanban-context.js";
 import { log, NO_ERROR } from "../log.js";
 import { getSettings } from "../settings/settings-ui.js";
+import type { OwnMessageSender } from "../shared/own-message.js";
 
 /** Remove stopped/error agent reference so it doesn't block new agents. */
 export async function registerAutoAgent(pi: ExtensionAPI, ctx: KanbanContext): Promise<void> {
@@ -269,7 +270,7 @@ export async function registerAutoAgent(pi: ExtensionAPI, ctx: KanbanContext): P
      */
     const activateFeature = async (
       result: { feature: Feature; skill: string; kanbanFeatureId: number },
-      piCtx: { sendUserMessage: (msg: string, options?: { deliverAs?: "steer" | "followUp" }) => void },
+      piCtx: OwnMessageSender,
     ): Promise<void> => {
       return _activateFeature(result, piCtx, {
         database,

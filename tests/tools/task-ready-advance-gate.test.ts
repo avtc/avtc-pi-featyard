@@ -116,6 +116,20 @@ describe("task_ready_advance gate cycle (dispatch model)", () => {
     expect(featureState.implement.taskReviewRounds["1-task"]).toBe(1);
   });
 
+  test("the gate is sent as an own steer message, not as a user message", async () => {
+    installHandler("1. Task", { "1-task": 0 });
+    const { getTool, pi } = captureTaskReadyAdvanceTool();
+    const sendMessage = vi.spyOn(pi, "sendMessage");
+    const sendUserMessage = vi.spyOn(pi, "sendUserMessage");
+    await getTool()?.execute("id", { taskToActivate: "2. Next" }, undefined, undefined, makeCtx(NOOP));
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith(
+      { customType: "featyard", content: expect.stringContaining("fy-task-gate"), display: true },
+      { deliverAs: "steer", triggerTurn: true },
+    );
+    expect(sendUserMessage).not.toHaveBeenCalled();
+  });
+
   // INVARIANT: history is immutable — the dispatched gate block must reach conversation
   // history with ALL {{PI_FY_*}} markers already resolved. No per-call re-substitution
   // exists to fix this later (that would mutate mid-history text on every rewind and

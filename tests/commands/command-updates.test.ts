@@ -66,6 +66,7 @@ describe("fy:reset with per-feature state", () => {
       },
       registerTool() {},
       appendEntry() {},
+      registerMessageRenderer() {},
       registerCommand(
         name: string,
         opts: { description: string; handler: (input: string, ctx: ExtensionCommandContext) => void },

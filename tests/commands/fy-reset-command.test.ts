@@ -37,6 +37,7 @@ function setup() {
     appendEntry(customType: string, data: unknown) {
       appendedEntries.push({ customType, data });
     },
+    registerMessageRenderer() {},
     registerCommand(name: string, opts: Omit<RegisteredCommand, "name">) {
       commands.set(name, opts.handler);
     },
@@ -61,6 +62,7 @@ function _setupBoth() {
       },
     },
     appendEntry() {},
+    registerMessageRenderer() {},
     registerCommand(name: string, opts: Omit<RegisteredCommand, "name">) {
       commands.set(name, opts.handler);
     },
@@ -92,6 +94,7 @@ describe("fy:reset command", () => {
       },
       registerTool() {},
       appendEntry() {},
+      registerMessageRenderer() {},
       registerCommand(name: string, opts: Omit<RegisteredCommand, "name">) {
         descriptions.set(name, opts.description ?? "");
       },

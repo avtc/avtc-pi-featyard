@@ -268,6 +268,7 @@ describe("full feature lifecycle", () => {
         },
       },
       registerTool() {},
+      registerMessageRenderer() {},
       registerCommand() {},
       appendEntry() {},
     };

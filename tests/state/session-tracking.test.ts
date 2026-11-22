@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 avtc <tarasenkov@gmail.com>
 
 import type { ExtensionAPI, ExtensionContext, ExtensionEvent } from "@earendil-works/pi-coding-agent";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import workflowMonitorExtension, { _resetFeatureState, setWorkflowInitiatedNewSession } from "../../src/index.js";
 import { loadFeatureState } from "../../src/state/feature-state.js";
 import {
@@ -197,6 +197,37 @@ describe("session file tracking", () => {
       } else {
         delete process.env.PI_FY_FEATURE;
       }
+    }
+  });
+
+  test("a workflow-initiated new session sends its pending message as an own followUp message", async () => {
+    disableSubagentMode();
+    const fake = createFakePi();
+    writeFeatureStateFile("session-pending-test", {});
+    workflowMonitorExtension(fake.api as unknown as ExtensionAPI);
+    const sendMessage = vi.spyOn(fake.api, "sendMessage");
+    const sendUserMessage = vi.spyOn(fake.api, "sendUserMessage");
+
+    const prevEnv = process.env.PI_FY_FEATURE;
+    delete process.env.PI_FY_FEATURE;
+    try {
+      setWorkflowInitiatedNewSession("Continue with feature B");
+      const mockCtx = {
+        hasUI: true,
+        sessionManager: { getBranch: () => [], getSessionFile: () => "/tmp/session-pending.jsonl" },
+        ui: { setWidget: () => {} },
+      };
+
+      await fireAllHandlers(fake.handlers, "session_start", { reason: "new" }, mockCtx);
+
+      expect(sendMessage).toHaveBeenCalledTimes(1);
+      expect(sendMessage).toHaveBeenCalledWith(
+        { customType: "featyard", content: "Continue with feature B", display: true },
+        { deliverAs: "followUp", triggerTurn: true },
+      );
+      expect(sendUserMessage).not.toHaveBeenCalled();
+    } finally {
+      if (prevEnv) process.env.PI_FY_FEATURE = prevEnv;
     }
   });
 

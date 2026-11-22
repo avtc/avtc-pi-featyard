@@ -10,15 +10,26 @@ import {
   schedulePostTurnFollowUp,
 } from "../../src/state/post-turn-dispatch.js";
 
-/** Build a fake pi that records sendUserMessage calls. */
-function makeFakePi(): { pi: ExtensionAPI; sent: { text: string; deliverAs?: string }[] } {
-  const sent: { text: string; deliverAs?: string }[] = [];
+/** Build a fake pi that records the own messages (sendMessage) and any user messages (sendUserMessage). */
+function makeFakePi(): {
+  pi: ExtensionAPI;
+  sent: { text: string; deliverAs: string }[];
+  raw: unknown[][];
+  userSent: string[];
+} {
+  const sent: { text: string; deliverAs: string }[] = [];
+  const raw: unknown[][] = [];
+  const userSent: string[] = [];
   const pi = {
-    sendUserMessage(text: string, options: { deliverAs?: string } | null) {
-      sent.push({ text, deliverAs: options?.deliverAs });
+    sendMessage(message: { content: string }, options: { deliverAs: string }) {
+      sent.push({ text: message.content, deliverAs: options.deliverAs });
+      raw.push([message, options]);
+    },
+    sendUserMessage(text: string) {
+      userSent.push(text);
     },
   } as unknown as ExtensionAPI;
-  return { pi, sent };
+  return { pi, sent, raw, userSent };
 }
 
 describe("post-turn-dispatch", () => {
@@ -32,7 +43,7 @@ describe("post-turn-dispatch", () => {
   });
 
   test("schedule then drain delivers exactly one followUp after the delay", () => {
-    const { pi, sent } = makeFakePi();
+    const { pi, sent, raw, userSent } = makeFakePi();
     schedulePostTurnFollowUp("fy-design-review #2");
 
     // Nothing delivered immediately when drain is scheduled...
@@ -47,13 +58,19 @@ describe("post-turn-dispatch", () => {
     vi.advanceTimersByTime(1);
     expect(sent).toHaveLength(1);
     expect(sent[0]).toEqual({ text: "fy-design-review #2", deliverAs: "followUp" });
+    expect(raw[0]).toEqual([
+      { customType: "featyard", content: "fy-design-review #2", display: true },
+      { deliverAs: "followUp", triggerTurn: true },
+    ]);
+    expect(userSent).toHaveLength(0);
   });
 
   test("schedulePostTurnDrain is a no-op when nothing is staged", () => {
-    const { pi, sent } = makeFakePi();
+    const { pi, sent, userSent } = makeFakePi();
     schedulePostTurnDrain(pi);
     vi.advanceTimersByTime(1000);
     expect(sent).toHaveLength(0);
+    expect(userSent).toHaveLength(0);
   });
 
   test("a followUp is delivered at most once — a second drain after delivery sends nothing", () => {

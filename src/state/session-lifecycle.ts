@@ -24,6 +24,7 @@ import {
   syncEnvVarsFromState,
 } from "../phases/env-sync.js";
 import { applyModelOverride } from "../phases/phase-transitions.js";
+import { sendOwnMessage } from "../shared/own-message.js";
 import { findLatestCustomEntry } from "../shared/session-entries.js";
 import { NO_AGENT_NAME, NO_FEATURE_STATE_OVERRIDE } from "../shared/workflow-refs.js";
 import type { ICompaction, IGuardrails, IPhaseReady, ISessionLifecycle } from "../shared/workflow-types.js";
@@ -192,9 +193,7 @@ export function createSessionLifecycle(deps: SessionLifecycleDeps): ISessionLife
     if (consumeWorkflowInitiatedNewSession()) {
       const pendingMessage = consumeNewSessionMessage();
       if (pendingMessage) {
-        pi.sendUserMessage(expandSkillCommand(pendingMessage, NO_FEATURE_STATE_OVERRIDE, NO_AGENT_NAME), {
-          deliverAs: "followUp",
-        });
+        sendOwnMessage(pi, expandSkillCommand(pendingMessage, NO_FEATURE_STATE_OVERRIDE, NO_AGENT_NAME), "followUp");
       }
       return false; // do not continue to feature binding
     }

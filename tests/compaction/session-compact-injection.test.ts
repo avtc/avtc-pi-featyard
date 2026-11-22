@@ -94,11 +94,13 @@ describe("session_compact skill injection", () => {
       }),
     );
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
+    const sendMessageArgs: unknown[][] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, options: unknown) {
+        ownMessageCalls.push(message.content);
+        sendMessageArgs.push([message, options]);
       },
     };
 
@@ -123,18 +125,22 @@ describe("session_compact skill injection", () => {
     );
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
 
-    expect(sendUserMessageCalls.length).toBe(1);
-    expect(sendUserMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
-    expect(sendUserMessageCalls[0]).toContain("compacted");
+    expect(ownMessageCalls.length).toBe(1);
+    expect(ownMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
+    expect(ownMessageCalls[0]).toContain("compacted");
+    expect(sendMessageArgs[0]).toEqual([
+      { customType: "featyard", content: ownMessageCalls[0], display: true },
+      { deliverAs: "followUp", triggerTurn: true },
+    ]);
   });
 
   test("does not inject when no workflow state", async () => {
     const fake = createFakePi();
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -156,16 +162,17 @@ describe("session_compact skill injection", () => {
       { hasUI: false } as unknown as ExtensionContext,
     );
 
-    expect(sendUserMessageCalls.length).toBe(0);
+    expect(ownMessageCalls.length).toBe(0);
+    expect(fake.sentMessages.length).toBe(0);
   });
 
   test("does not inject when phase is complete (not active)", async () => {
     const fake = createFakePi();
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -190,18 +197,19 @@ describe("session_compact skill injection", () => {
       { hasUI: false } as unknown as ExtensionContext,
     );
 
-    expect(sendUserMessageCalls.length).toBe(0);
+    expect(ownMessageCalls.length).toBe(0);
+    expect(fake.sentMessages.length).toBe(0);
   });
 
   test("injects subagent role reminder when PI_SUBAGENT_CHILD_AGENT is set", async () => {
     process.env.PI_SUBAGENT_CHILD_AGENT = "test-subagent";
 
     const fake = createFakePi();
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -225,18 +233,18 @@ describe("session_compact skill injection", () => {
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
 
     // Subagent with no discoverable skills gets a role reminder
-    expect(sendUserMessageCalls.length).toBe(1);
-    expect(sendUserMessageCalls[0]).toContain("test-subagent");
-    expect(sendUserMessageCalls[0]).toContain("Context was compacted");
+    expect(ownMessageCalls.length).toBe(1);
+    expect(ownMessageCalls[0]).toContain("test-subagent");
+    expect(ownMessageCalls[0]).toContain("Context was compacted");
   });
 
   test("stored-message pattern: stored message replaces skill injection", async () => {
     const fake = createFakePi();
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -272,9 +280,9 @@ describe("session_compact skill injection", () => {
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
 
     // Should inject skill + stored message
-    expect(sendUserMessageCalls.length).toBe(1);
-    expect(sendUserMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
-    expect(sendUserMessageCalls[0]).toContain("Custom followUp from task-tracker");
+    expect(ownMessageCalls.length).toBe(1);
+    expect(ownMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
+    expect(ownMessageCalls[0]).toContain("Custom followUp from task-tracker");
 
     // Stored message should be deleted
     expect(globalThis.__piCompactFollowUp).toBeUndefined();
@@ -288,9 +296,9 @@ describe("session_compact skill injection", () => {
       { hasUI: false } as unknown as ExtensionContext,
     );
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
-    expect(sendUserMessageCalls.length).toBe(2);
-    expect(sendUserMessageCalls[1]).toMatch(/^<skill name="fy-implement"/);
-    expect(sendUserMessageCalls[1]).not.toContain("Custom followUp");
+    expect(ownMessageCalls.length).toBe(2);
+    expect(ownMessageCalls[1]).toMatch(/^<skill name="fy-implement"/);
+    expect(ownMessageCalls[1]).not.toContain("Custom followUp");
   });
 
   test("skips injection when agent just finished (human's turn)", async () => {
@@ -331,11 +339,11 @@ describe("session_compact skill injection", () => {
       }),
     );
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -363,7 +371,8 @@ describe("session_compact skill injection", () => {
       { hasUI: false } as unknown as ExtensionContext,
     );
 
-    expect(sendUserMessageCalls.length).toBe(0);
+    expect(ownMessageCalls.length).toBe(0);
+    expect(fake.sentMessages.length).toBe(0);
     // Staged for /fy:continue (not injected, not editor-pasted).
     expect(hasContinueFollowUp()).toBe(true);
   });
@@ -406,11 +415,11 @@ describe("session_compact skill injection", () => {
       }),
     );
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -442,8 +451,8 @@ describe("session_compact skill injection", () => {
     );
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
 
-    expect(sendUserMessageCalls.length).toBe(1);
-    expect(sendUserMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
+    expect(ownMessageCalls.length).toBe(1);
+    expect(ownMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
   });
 });
 
@@ -506,14 +515,14 @@ describe("session_compact review skill injection", () => {
     const slug = "test-review-compact";
     process.env.PI_FY_FEATURE = slug;
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const fake = createFakePi();
     createReviewPhaseState(slug);
 
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -538,23 +547,23 @@ describe("session_compact review skill injection", () => {
     );
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
 
-    expect(sendUserMessageCalls.length).toBe(1);
-    expect(sendUserMessageCalls[0]).toMatch(/^<skill name="fy-review"/);
-    expect(sendUserMessageCalls[0]).toContain("review");
+    expect(ownMessageCalls.length).toBe(1);
+    expect(ownMessageCalls[0]).toMatch(/^<skill name="fy-review"/);
+    expect(ownMessageCalls[0]).toContain("review");
   });
 
   test("injects fy-review when featureReviewMode is general and maxFeatureReviewRounds is on", async () => {
     const slug = "test-review-compact";
     process.env.PI_FY_FEATURE = slug;
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const fake = createFakePi();
     createReviewPhaseState(slug);
 
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -579,22 +588,22 @@ describe("session_compact review skill injection", () => {
     );
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
 
-    expect(sendUserMessageCalls.length).toBe(1);
-    expect(sendUserMessageCalls[0]).toMatch(/^<skill name="fy-review"/);
+    expect(ownMessageCalls.length).toBe(1);
+    expect(ownMessageCalls[0]).toMatch(/^<skill name="fy-review"/);
   });
 
   test("injects no skill when maxFeatureReviewRounds is off (review skipped)", async () => {
     const slug = "test-review-compact";
     process.env.PI_FY_FEATURE = slug;
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const fake = createFakePi();
     createReviewPhaseState(slug);
 
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -619,7 +628,8 @@ describe("session_compact review skill injection", () => {
     );
 
     // maxFeatureReviewRounds=off means review is skipped — no skill injected
-    expect(sendUserMessageCalls.length).toBe(0);
+    expect(ownMessageCalls.length).toBe(0);
+    expect(fake.sentMessages.length).toBe(0);
   });
 });
 
@@ -673,11 +683,11 @@ describe("session_compact iteration skill injection", () => {
       }),
     );
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string, _opts: unknown | null) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -700,8 +710,8 @@ describe("session_compact iteration skill injection", () => {
     );
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
 
-    expect(sendUserMessageCalls.length).toBe(1);
-    const message = sendUserMessageCalls[0];
+    expect(ownMessageCalls.length).toBe(1);
+    const message = ownMessageCalls[0];
     expect(message).toMatch(/^<skill name="fy-design-review"/);
     expect(message).toContain(`**Feature:** \`${slug}\``);
     expect(message).toContain("**Review loop:** `0`");
@@ -745,11 +755,11 @@ describe("session_compact iteration skill injection", () => {
       }),
     );
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string, _opts: unknown | null) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -772,8 +782,8 @@ describe("session_compact iteration skill injection", () => {
     );
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
 
-    expect(sendUserMessageCalls.length).toBe(1);
-    const message = sendUserMessageCalls[0];
+    expect(ownMessageCalls.length).toBe(1);
+    const message = ownMessageCalls[0];
     expect(message).toMatch(/^<skill name="fy-plan-review"/);
     expect(message).toContain(`**Feature:** \`${slug}\``);
     expect(message).toContain("**Review loop:** `1`");
@@ -811,11 +821,11 @@ describe("session_compact iteration skill injection", () => {
       }),
     );
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string, _opts: unknown | null) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -838,8 +848,8 @@ describe("session_compact iteration skill injection", () => {
     );
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
 
-    expect(sendUserMessageCalls.length).toBe(1);
-    const message = sendUserMessageCalls[0];
+    expect(ownMessageCalls.length).toBe(1);
+    const message = ownMessageCalls[0];
     // Should inject designing (base skill), not design-review
     expect(message).toMatch(/^<skill name="fy-design"/);
     expect(message).toContain("compacted");
@@ -905,19 +915,19 @@ describe("session_compact routing by reason (regression: manual user-initiated)"
     delete process.env.PI_FY_FEATURE;
   });
 
-  test("user-initiated manual compact (reason=manual, no triggers) stages for /fy:continue, NOT sendUserMessage", async () => {
+  test("user-initiated manual compact (reason=manual, no triggers) stages for /fy:continue, NOT an own message", async () => {
     const slug = "test-manual-compact";
     process.env.PI_FY_FEATURE = slug;
 
     const fake = createFakePi();
     writeExecuteState(slug);
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const editorText: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -954,26 +964,27 @@ describe("session_compact routing by reason (regression: manual user-initiated)"
     );
 
     // Must NOT auto-inject (would start a blocking turn that hangs the user's steer)
-    expect(sendUserMessageCalls.length).toBe(0);
+    expect(ownMessageCalls.length).toBe(0);
+    expect(fake.sentMessages.length).toBe(0);
     // Stages for /fy:continue instead of routing to the editor (user is in control)
     expect(editorText.length).toBe(0);
     expect(hasContinueFollowUp()).toBe(true);
     expect(consumeContinueFollowUp()).toMatch(/^<skill name="fy-implement"/);
   });
 
-  test("extension-triggered compact (reason=manual + storedFollowUp) still injects via sendUserMessage", async () => {
+  test("extension-triggered compact (reason=manual + storedFollowUp) still injects as an own message", async () => {
     const slug = "test-extension-compact";
     process.env.PI_FY_FEATURE = slug;
 
     const fake = createFakePi();
     writeExecuteState(slug);
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const editorText: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -1011,28 +1022,28 @@ describe("session_compact routing by reason (regression: manual user-initiated)"
       } as unknown as ExtensionContext,
     );
 
-    // Extension-triggered compaction still auto-resumes via sendUserMessage
+    // Extension-triggered compaction still auto-resumes via an own message
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
-    expect(sendUserMessageCalls.length).toBe(1);
-    expect(sendUserMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
-    expect(sendUserMessageCalls[0]).toContain('next task: "X"');
+    expect(ownMessageCalls.length).toBe(1);
+    expect(ownMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
+    expect(ownMessageCalls[0]).toContain('next task: "X"');
     expect(editorText.length).toBe(0);
     expect(globalThis.__piCompactFollowUp).toBeUndefined();
   });
 
-  test("auto compact (reason=threshold) mid-turn injects via sendUserMessage", async () => {
+  test("auto compact (reason=threshold) mid-turn injects as an own message", async () => {
     const slug = "test-auto-compact";
     process.env.PI_FY_FEATURE = slug;
 
     const fake = createFakePi();
     writeExecuteState(slug);
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const editorText: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -1066,8 +1077,8 @@ describe("session_compact routing by reason (regression: manual user-initiated)"
     );
 
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
-    expect(sendUserMessageCalls.length).toBe(1);
-    expect(sendUserMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
+    expect(ownMessageCalls.length).toBe(1);
+    expect(ownMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
     expect(editorText.length).toBe(0);
   });
 
@@ -1075,18 +1086,18 @@ describe("session_compact routing by reason (regression: manual user-initiated)"
     // Regression guard for the user-steer-during-compaction hang: the inject must NOT fire inline
     // in the session_compact handler (that would race flushCompactionQueue's steer prompt and hang
     // it). It must fire only after the defer window, by which point a steer prompt would already be
-    // streaming and sendUserMessage enqueues as a followUp instead of starting a competing turn.
+    // streaming and an own message enqueues as a followUp instead of starting a competing turn.
     const slug = "test-deferred-inject";
     process.env.PI_FY_FEATURE = slug;
 
     const fake = createFakePi();
     writeExecuteState(slug);
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -1111,12 +1122,13 @@ describe("session_compact routing by reason (regression: manual user-initiated)"
     );
 
     // Immediately after the handler resolves: inject MUST NOT have fired yet (deferred).
-    expect(sendUserMessageCalls.length).toBe(0);
+    expect(ownMessageCalls.length).toBe(0);
+    expect(fake.sentMessages.length).toBe(0);
 
     // After the defer window: inject fires.
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
-    expect(sendUserMessageCalls.length).toBe(1);
-    expect(sendUserMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
+    expect(ownMessageCalls.length).toBe(1);
+    expect(ownMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
   });
 
   test("pi auto-compaction with a staged post-turn followUp supersedes it: injects (not editor) + clears the slot", async () => {
@@ -1132,12 +1144,12 @@ describe("session_compact routing by reason (regression: manual user-initiated)"
     const fake = createFakePi();
     writeExecuteState(slug);
 
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const editorText: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
 
@@ -1185,8 +1197,8 @@ describe("session_compact routing by reason (regression: manual user-initiated)"
 
     // After the defer window: the compaction's own skill+framing is injected (workflow continues).
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
-    expect(sendUserMessageCalls.length).toBe(1);
-    expect(sendUserMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
+    expect(ownMessageCalls.length).toBe(1);
+    expect(ownMessageCalls[0]).toMatch(/^<skill name="fy-implement"/);
   });
 });
 
@@ -1222,19 +1234,19 @@ describe("session_compact skill-less phase (uat)", () => {
     });
   }
 
-  /** UAT feature + captured sendUserMessage calls. createFakePi first: it switches the temp cwd. */
+  /** UAT feature + captured own-message calls. createFakePi first: it switches the temp cwd. */
   function setupUatSession(slug: string) {
     const fake = createFakePi();
     createUatPhaseState(slug);
-    const sendUserMessageCalls: string[] = [];
+    const ownMessageCalls: string[] = [];
     const piApi = {
       ...fake.api,
-      sendUserMessage(msg: string) {
-        sendUserMessageCalls.push(msg);
+      sendMessage(message: { content: string }, _options: unknown) {
+        ownMessageCalls.push(message.content);
       },
     };
     workflowMonitorExtension(piApi as unknown as ExtensionAPI);
-    return { fake, sendUserMessageCalls };
+    return { fake, ownMessageCalls };
   }
 
   async function startSession(fake: Awaited<ReturnType<typeof createFakePi>>) {
@@ -1247,7 +1259,7 @@ describe("session_compact skill-less phase (uat)", () => {
   }
 
   test("auto compaction resumes with framing only — no skill block", async () => {
-    const { fake, sendUserMessageCalls } = setupUatSession("test-uat-auto-compact");
+    const { fake, ownMessageCalls } = setupUatSession("test-uat-auto-compact");
     await startSession(fake);
 
     const onCompact = getSingleHandler(fake.handlers, "session_compact");
@@ -1263,13 +1275,13 @@ describe("session_compact skill-less phase (uat)", () => {
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
 
     // UAT has no phase skill: the resume steer is the framing line alone.
-    expect(sendUserMessageCalls.length).toBe(1);
-    expect(sendUserMessageCalls[0]).toContain("Context was compacted. Reminder of planned work: you are in uat phase");
-    expect(sendUserMessageCalls[0]).not.toContain("<skill");
+    expect(ownMessageCalls.length).toBe(1);
+    expect(ownMessageCalls[0]).toContain("Context was compacted. Reminder of planned work: you are in uat phase");
+    expect(ownMessageCalls[0]).not.toContain("<skill");
   });
 
   test("user-initiated manual compaction stays silent (nothing staged, nothing injected)", async () => {
-    const { fake, sendUserMessageCalls } = setupUatSession("test-uat-manual-compact");
+    const { fake, ownMessageCalls } = setupUatSession("test-uat-manual-compact");
     await startSession(fake);
 
     const onCompact = getSingleHandler(fake.handlers, "session_compact");
@@ -1283,7 +1295,8 @@ describe("session_compact skill-less phase (uat)", () => {
     );
     vi.advanceTimersByTime(DEFERRED_COMPACT_FOLLOWUP_MS);
 
-    expect(sendUserMessageCalls.length).toBe(0);
+    expect(ownMessageCalls.length).toBe(0);
+    expect(fake.sentMessages.length).toBe(0);
     expect(hasContinueFollowUp()).toBe(false);
   });
 });

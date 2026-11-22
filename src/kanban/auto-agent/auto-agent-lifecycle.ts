@@ -16,6 +16,7 @@ import { type Phase, SKILL_TO_PHASE } from "../../phases/phase-progression.js";
 import { expandSkillCommand } from "../../prompts/skill-block-builder.js";
 import { substitutePlaceholders } from "../../prompts/template-engine.js";
 import { getSettings } from "../../settings/settings-ui.js";
+import { type OwnMessageSender, sendOwnMessage } from "../../shared/own-message.js";
 import { trackSessionFileInState } from "../../state/feature-management.js";
 import type { FeatureState } from "../../state/feature-state.js";
 import { lastHostSessionFile } from "../../state/host-session-files.js";
@@ -95,7 +96,7 @@ function withAutoAgentReplacement<T>(fn: () => Promise<T>): Promise<T> {
  */
 export async function activateFeature(
   result: { feature: Feature; skill: string; kanbanFeatureId: number },
-  piCtx: { sendUserMessage: (msg: string, options?: { deliverAs?: "steer" | "followUp" }) => void },
+  piCtx: OwnMessageSender,
   deps: ActivateFeatureDeps,
 ): Promise<void> {
   const {
@@ -211,12 +212,12 @@ export async function activateFeature(
               log.info(`[kanban] activateFeature: activating phase ${_targetPhase} for ${slug} in resumed session`);
               await activateWorkflowForFeature(slug, _targetPhase, newCtx);
               log.info(`[kanban] activateFeature: sending skill command into resumed session for ${slug}`);
-              newCtx.sendUserMessage(_skillMessage, { deliverAs: "followUp" });
+              sendOwnMessage(newCtx, _skillMessage, "followUp");
             } else {
               // Mid-workflow: reconstruct state without advancing phase, then continue.
               await resumeWorkflowForFeature(slug, newCtx);
               log.info(`[kanban] activateFeature: resuming mid-workflow feature ${slug} from session`);
-              newCtx.sendUserMessage(_continuationMessage, { deliverAs: "followUp" });
+              sendOwnMessage(newCtx, _continuationMessage, "followUp");
             }
             trackSessionFileInState(newCtx, slug);
           },
@@ -280,15 +281,17 @@ export async function activateFeature(
       const { targetPhase, skillMessage } = buildFeatureActivationMessage(result, substituteFn);
       await activateWorkflowForFeature(slug, targetPhase, piCtx as unknown as ExtensionContext);
 
-      log.info("[kanban] activateFeature: sending skill command via sendUserMessage");
-      piCtx.sendUserMessage(skillMessage, { deliverAs: "followUp" });
+      log.info("[kanban] activateFeature: sending skill command");
+      sendOwnMessage(piCtx, skillMessage, "followUp");
       log.info(`[kanban] activateFeature: skill command dispatched successfully for ${result.feature.slug}`);
     } else {
       await resumeWorkflowForFeature(slug, piCtx as unknown as ExtensionContext);
       log.info(`[kanban] activateFeature: continuing mid-workflow feature ${slug} without session`);
-      piCtx.sendUserMessage(`Continuing work on feature: ${result.feature.title}. Pick up where you left off.`, {
-        deliverAs: "followUp",
-      });
+      sendOwnMessage(
+        piCtx,
+        `Continuing work on feature: ${result.feature.title}. Pick up where you left off.`,
+        "followUp",
+      );
     }
   }
 }

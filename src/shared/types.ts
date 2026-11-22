@@ -50,7 +50,7 @@ export interface PiKanbanBridge {
           skill: string;
           kanbanFeatureId: number;
         },
-        piCtx: { sendUserMessage: (msg: string, options?: { deliverAs?: "steer" | "followUp" }) => void },
+        piCtx: import("./own-message.js").OwnMessageSender,
       ) => Promise<void>)
     | undefined;
   createGracePeriodManager:
@@ -109,6 +109,7 @@ type ReplacedSessionCtx = ExtensionCommandContext & {
     content: string | ReadonlyArray<{ type: string }>,
     options?: { deliverAs?: "steer" | "followUp" },
   ) => Promise<void>;
+  sendMessage: import("./own-message.js").OwnMessageSender["sendMessage"];
 };
 
 /** Signature of ctx.newSession used by PiCtx (defined once to avoid duplicating the options shape in the getter return type + the stashed cast). */

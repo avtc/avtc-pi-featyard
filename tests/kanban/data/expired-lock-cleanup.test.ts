@@ -47,6 +47,7 @@ function createFakeApi(): {
     },
     appendEntry() {},
     sendUserMessage: vi.fn(),
+    sendMessage: vi.fn(),
   } as unknown as ExtensionAPI;
 
   return { api, registeredCommands };

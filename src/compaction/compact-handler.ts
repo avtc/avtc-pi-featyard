@@ -19,6 +19,7 @@ import { PHASE_TO_SKILL, SKILL_LESS_PHASES } from "../phases/phase-progression.j
 import { NO_FEATURE_STATE_OVERRIDE } from "../prompts/skill-expansion.js";
 import { EmptyLoopTracker } from "../review/review-empty-loop-tracking.js";
 import { getSettings } from "../settings/settings-ui.js";
+import { sendOwnMessage } from "../shared/own-message.js";
 import type { ICompaction } from "../shared/workflow-types.js";
 import type { FeatureSession } from "../state/feature-session.js";
 import type { ExpandSkillCommandFn } from "../state/feature-state.js";
@@ -63,10 +64,10 @@ export interface CompactionDeps {
  * The follow-up is injected on a timer (not inline in the session_compact handler) so that a user
  * steer typed DURING compaction is delivered first: compaction_end fires flushCompactionQueue
  * (which sends the buffered steer as a prompt) right after session_compact; by this delay the
- * steer's turn is streaming, so the deferred sendUserMessage enqueues as a followUp (drained after
+ * steer's turn is streaming, so the deferred message enqueues as a followUp (drained after
  * the steer) instead of racing the steer prompt and hanging it. In the no-steer case the agent is
- * idle at fire time, so sendUserMessage sends it as a prompt and starts the follow-up turn itself.
- * sendUserMessage self-adapts — no detection of whether the user steered is needed.
+ * idle at fire time, so the message starts the follow-up turn itself.
+ * Sending self-adapts — no detection of whether the user steered is needed.
  *
  * Must exceed the steer prompt's prep window (compaction_end → isStreaming=true); that window is
  * sub-ms for sync handlers, so 500ms is ample margin. Exported so tests advance fake timers by the
@@ -99,8 +100,8 @@ export function createCompaction(pi: ExtensionAPI, deps: CompactionDeps): ICompa
    * Defer a compaction follow-up inject by DEFERRED_FOLLOWUP_MS so a user steer typed DURING
    * compaction is delivered first (compaction_end → flushCompactionQueue sends it as a prompt;
    * by fire time the steer's turn is streaming, so this enqueues as a followUp instead of racing
-   * it). In the no-steer case the agent is idle at fire time, so sendUserMessage sends it as a
-   * prompt and starts the turn itself — self-adapts, no detection needed. Shared by the main
+   * it). In the no-steer case the agent is idle at fire time, so the message starts the turn
+   * itself — self-adapts, no detection needed. Shared by the main
    * inject branch and the subagent path (subagents are non-interactive today, but a future
    * steer-capable subagent would hit the same race, so both defer). Replaces any prior pending
    * follow-up (a newer compaction supersedes).
@@ -109,7 +110,7 @@ export function createCompaction(pi: ExtensionAPI, deps: CompactionDeps): ICompa
     clearPendingFollowUp();
     pendingFollowUpTimer = setTimeout(() => {
       pendingFollowUpTimer = undefined;
-      pi.sendUserMessage(message, { deliverAs: "followUp" });
+      sendOwnMessage(pi, message, "followUp");
     }, DEFERRED_FOLLOWUP_MS);
   }
 

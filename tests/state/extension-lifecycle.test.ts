@@ -29,6 +29,9 @@ function createFakePi() {
       registerTool() {
         // no-op for these tests
       },
+      registerMessageRenderer() {
+        // no-op for these tests
+      },
       registerCommand(name: string) {
         registeredCommands.push(name);
       },

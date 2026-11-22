@@ -30,10 +30,15 @@ function makeFeatureState(worktreePath: string | null): FeatureState {
   } as unknown as FeatureState;
 }
 
-function makePi(): { pi: ExtensionAPI; sendUserMessage: ReturnType<typeof vi.fn> } {
+function makePi(): {
+  pi: ExtensionAPI;
+  sendUserMessage: ReturnType<typeof vi.fn>;
+  sendMessage: ReturnType<typeof vi.fn>;
+} {
   const sendUserMessage = vi.fn();
-  const pi = { sendUserMessage, appendEntry: vi.fn() } as unknown as ExtensionAPI;
-  return { pi, sendUserMessage };
+  const sendMessage = vi.fn();
+  const pi = { sendUserMessage, sendMessage, appendEntry: vi.fn() } as unknown as ExtensionAPI;
+  return { pi, sendUserMessage, sendMessage };
 }
 
 function makeHandler(worktreePath: string | null) {
@@ -63,7 +68,7 @@ describe("applyExecutionMode worktree-failure halt", () => {
   test("worktree mode + setup failed → does NOT dispatch fy-implement skill", async () => {
     setSetting("branchPolicy", "worktree");
 
-    const { pi, sendUserMessage } = makePi();
+    const { pi, sendUserMessage, sendMessage } = makePi();
     const ensureWorktreeForExecution = vi.fn().mockResolvedValue(makeFeatureState(null));
 
     const apply = createExecutionModeApplier({
@@ -78,6 +83,7 @@ describe("applyExecutionMode worktree-failure halt", () => {
     await apply({ hasUI: false } as ExtensionContext);
 
     // Halt: the fy-implement skill was never dispatched.
+    expect(sendMessage).not.toHaveBeenCalled();
     expect(sendUserMessage).not.toHaveBeenCalled();
     expect(ensureWorktreeForExecution).toHaveBeenCalled();
   });
@@ -85,7 +91,7 @@ describe("applyExecutionMode worktree-failure halt", () => {
   test("worktree mode + setup succeeded → dispatches fy-implement skill", async () => {
     setSetting("branchPolicy", "worktree");
 
-    const { pi, sendUserMessage } = makePi();
+    const { pi, sendUserMessage, sendMessage } = makePi();
     const ensureWorktreeForExecution = vi.fn().mockResolvedValue(makeFeatureState(".worktrees/test-feature"));
 
     const apply = createExecutionModeApplier({
@@ -104,7 +110,12 @@ describe("applyExecutionMode worktree-failure halt", () => {
     schedulePostTurnDrain(pi);
     vi.advanceTimersByTime(500);
     vi.useRealTimers();
-    expect(sendUserMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith(
+      { customType: "featyard", content: expect.any(String), display: true },
+      { deliverAs: "followUp", triggerTurn: true },
+    );
+    expect(sendUserMessage).not.toHaveBeenCalled();
   });
 
   test("current-branch mode + no worktreePath → STILL dispatches fy-implement skill (inverse of the halt guard)", async () => {
@@ -112,7 +123,7 @@ describe("applyExecutionMode worktree-failure halt", () => {
     // In current-branch mode a missing worktreePath is expected — dispatch must proceed.
     setSetting("branchPolicy", "current-branch");
 
-    const { pi, sendUserMessage } = makePi();
+    const { pi, sendUserMessage, sendMessage } = makePi();
     const ensureWorktreeForExecution = vi.fn().mockResolvedValue(makeFeatureState(null));
 
     const apply = createExecutionModeApplier({
@@ -132,6 +143,7 @@ describe("applyExecutionMode worktree-failure halt", () => {
     schedulePostTurnDrain(pi);
     vi.advanceTimersByTime(500);
     vi.useRealTimers();
-    expect(sendUserMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendUserMessage).not.toHaveBeenCalled();
   });
 });

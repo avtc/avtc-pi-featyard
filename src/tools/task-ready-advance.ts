@@ -35,6 +35,7 @@ import { advanceImplementToVerify } from "../phases/implement-to-verify.js";
 import { toRouteConfig } from "../phases/workflow-router.js";
 import { buildTaskGateSkill, sanitizeSkillText } from "../prompts/task-gate-skill.js";
 import { getSettings } from "../settings/settings-ui.js";
+import { sendOwnMessage } from "../shared/own-message.js";
 import {
   expandSkillCommand,
   getGuardrailsRef,
@@ -191,7 +192,7 @@ export function registerTaskReadyAdvance(pi: ExtensionAPI, recoverCompactFailure
           // the gate gates `cur`, which is still the active task at dispatch.
           (t) => substituteTemplates(t, NO_FEATURE_STATE_OVERRIDE, NO_AGENT_NAME).text,
         );
-        pi.sendUserMessage(skill, { deliverAs: "steer" });
+        sendOwnMessage(pi, skill, "steer");
         return textResult("End your turn, wait for instructions."); // NO compact (the gate skill must reach the agent)
       }
 

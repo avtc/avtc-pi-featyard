@@ -38,6 +38,7 @@ import { createExecutionModeApplier } from "./phases/execution-mode.js";
 import type { Phase } from "./phases/phase-progression.js";
 import { createReviewLoopHandlers } from "./review/review-loops.js";
 import { DEFAULT_GLOBAL_DIR, getSettings, loadFeatyardConfig, resolveReviewSkill } from "./settings/settings-ui.js";
+import { registerOwnMessageRenderer } from "./shared/own-message.js";
 import { PiCtx } from "./shared/types.js";
 // --- Orchestrator refs (shared module-level state for child modules) ---
 import * as orchestratorRefs from "./shared/workflow-refs.js";
@@ -502,6 +503,9 @@ async function initWorkflowMonitor(pi: ExtensionAPI, _deps: { todoApi: ReturnTyp
     handleReviewLoopEnd,
   });
   orchestratorRefs.setGuardrailsRef(guardrails);
+
+  // --- The extension's own messages, as the session draws them ---
+  registerOwnMessageRenderer(pi);
 
   // --- Advance-to-Plan-Task Tool ---
   registerTaskReadyAdvance(pi, compaction.recoverCompactFailure);

@@ -111,7 +111,7 @@ function capsulesOf($: EngineInterface): Capsules {
     sessionUsage: () => $.session.usage(),
     modelComplete: (request) => $.model.complete(request),
     agentList: () => $.agent.list(),
-    promptSubmit: (text) => $.prompt.submit({ text, asUser: true }),
+    promptSubmit: (text, asUser) => (asUser ? $.prompt.submit({ text, asUser: true }) : $.prompt.submit({ text })),
     sessionAppend: ({ text, agentId }) => {
       const message = { type: "user" as const, content: [{ type: "text", text }] };
       return $.session.append(agentId === null ? { message } : { message, agentId });

@@ -42,6 +42,7 @@ function createCommandTrackingPi() {
     appendEntry(customType: string, data: unknown) {
       appendedEntries.push({ customType, data });
     },
+    registerMessageRenderer() {},
     registerCommand(name: string, opts: Omit<RegisteredCommand, "name">) {
       commands.set(name, { handler: opts.handler, description: opts.description ?? "" });
     },
