@@ -14,7 +14,7 @@
 import { type FakeHost, type FakeTurn, shellRan } from "avtc-claude-pi-bridge/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { DUAL, expectedSkill, FRESH } from "./render-kit.js";
-import { bandOf, closeSessions, type PlayedSession, startWith, writeSettings } from "./session-kit.js";
+import { bandOf, closeSessions, type PlayedSession, restartEngine, startWith, writeSettings } from "./session-kit.js";
 import { advance, callOwn, featureOf, MAIN_LOOP, NO_INPUT, ready, settle } from "./turn-kit.js";
 
 const SLUG = "2026-01-05-compaction-suite";
@@ -297,8 +297,7 @@ describe("a compaction the plugin asks for at a boundary", () => {
     const { host } = session;
     const turn = await firstTaskStarted(session);
 
-    await host.killEngine();
-    await host.until("another engine", () => host.children.length > 1 && host.availability().kind === "ready");
+    await restartEngine(host);
 
     // The request outlived the engine: the turn ends for it, and the host compacts.
     const step = await turn.step(NEVER_SENT);

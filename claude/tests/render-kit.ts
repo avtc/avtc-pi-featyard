@@ -7,9 +7,11 @@
  * wrote, then put into the names the host knows the plugin's things by.
  */
 
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import type { FakeHost } from "avtc-claude-pi-bridge/testing";
+import { _setExecSync } from "../../src/git/worktrees/worktree-lifecycle.js";
 import { renderAgentBody, renderSkillInvocation } from "../../tests/helpers/golden-matrix.js";
 import { setTestSettings } from "../../tests/helpers/settings-test-helpers.js";
 import { PLUGIN, type PlayedSession, stateOf } from "./session-kit.js";
@@ -20,9 +22,19 @@ export const SKILLS = fs.readdirSync(path.join(PLUGIN, "skills")).sort();
 /** A skill run with nothing after its name. */
 export const NO_ARGS = "";
 
-/** How reviewers are dispatched under the default settings: fresh and as a fork in design and plan, fresh after. */
+/** How reviewers are dispatched unless the person's settings say otherwise: fresh and as a fork in design and plan, fresh after. */
 export const DUAL = "new+fork";
 export const FRESH = "new";
+
+/** The file of the settings a person changed, under the host's config folder and under a project's `.claude`. */
+const SETTINGS_FILE = "avtc-pi-featyard-settings.json";
+
+/** The settings the session's person changed: the ones for every project, then this project's over them. */
+function settingsOf(session: PlayedSession): Parameters<typeof setTestSettings>[0] {
+  const files = [path.join(session.configDir, SETTINGS_FILE), path.join(session.repo, ".claude", SETTINGS_FILE)];
+  const changed = files.filter((file) => fs.existsSync(file)).map((file) => JSON.parse(fs.readFileSync(file, "utf8")));
+  return Object.assign({}, ...changed);
+}
 
 /** The variables the engine's process renders under, for a render in this process. */
 function engineEnv(session: PlayedSession, forkMode: string): Record<string, string> {
@@ -36,7 +48,7 @@ function engineEnv(session: PlayedSession, forkMode: string): Record<string, str
 
 /**
  * Put this process where the engine's renders: under its variables, in the
- * session's repository, with the default settings. The answer puts the
+ * session's repository, with the person's settings. The answer puts the
  * variables and the folder back.
  */
 function asEngine(session: PlayedSession, forkMode: string): () => void {
@@ -45,7 +57,9 @@ function asEngine(session: PlayedSession, forkMode: string): () => void {
   const savedCwd = process.cwd();
   Object.assign(process.env, env);
   process.chdir(session.repo);
-  setTestSettings(null);
+  setTestSettings(settingsOf(session));
+  // The repository's root is remembered once found: a render for another session's repository finds it anew.
+  _setExecSync(execSync);
   return () => {
     process.chdir(savedCwd);
     for (const [key, value] of Object.entries(savedEnv)) {
@@ -58,7 +72,7 @@ function asEngine(session: PlayedSession, forkMode: string): () => void {
 /**
  * What the golden render's pipeline makes of the skill for the state the
  * engine wrote of the feature `slug`: in the session's repository, under the
- * engine's variables and the default settings. `forkMode` is the reviewers'
+ * engine's variables and the person's settings. `forkMode` is the reviewers'
  * dispatch mode of the phase the feature is in.
  */
 function rendered(session: PlayedSession, slug: string, skill: string, args: string, forkMode: string): string {

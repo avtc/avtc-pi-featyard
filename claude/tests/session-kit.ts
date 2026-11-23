@@ -13,6 +13,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { createFakeHost, type FakeHost, type FakeHostSetup, fakeHostSetup } from "avtc-claude-pi-bridge/testing";
 import type { FeatureState } from "../../src/state/feature-state.js";
 import { initGitDir } from "../../tests/helpers/git-template.js";
@@ -39,24 +40,85 @@ export interface PlayedSession {
   home: string;
 }
 
-const opened: { host: FakeHost; base: string }[] = [];
+/** The folders of a session. */
+type Folders = Omit<PlayedSession, "host">;
+
+/** No folder of its own: the session plays in another one's. */
+const NO_BASE = null;
+
+const opened: { host: FakeHost; base: string | null }[] = [];
+
+/** The folders of a session, under `base`. */
+function foldersIn(base: string): Folders {
+  return {
+    repo: path.join(base, "repo"),
+    configDir: path.join(base, "config"),
+    dataDir: path.join(base, "data"),
+    home: path.join(base, "home"),
+  };
+}
+
+/** The variables of a session whose person names featyard's data root. */
+function rootNamed(folders: Folders): Record<string, string> {
+  return { FEATYARD_DATA_DIR: folders.dataDir, PI_FY_HOME: folders.home };
+}
+
+/**
+ * The variables of a session whose person names no data root: the engine finds one by the
+ * plugin's rules, with the session's `home` for the person's home folder.
+ */
+function rootFound(folders: Folders): Record<string, string> {
+  return { FEATYARD_DATA_DIR: "", PI_FY_HOME: folders.home, USERPROFILE: folders.home, HOME: folders.home };
+}
+
+/** A host that is not started yet, in `folders`; the test's end closes it, and removes `base` with it. */
+function hostIn(
+  folders: Folders,
+  base: string | null,
+  overrides: Partial<FakeHostSetup>,
+  env: Record<string, string>,
+): PlayedSession {
+  const host = createFakeHost({
+    ...fakeHostSetup(PLUGIN, folders.repo, folders.configDir),
+    ...overrides,
+    env: { ...env, ...overrides.env },
+  });
+  opened.push({ host, base });
+  return { host, ...folders };
+}
+
+/** New folders for a session, with a repository in them. */
+function newFolders(): { base: string; folders: Folders } {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "fy-claude-"));
+  const folders = foldersIn(base);
+  for (const dir of Object.values(folders)) fs.mkdirSync(dir);
+  initGitDir(folders.repo);
+  return { base, folders };
+}
 
 /** A session that is not started yet; `overrides` change the host's setup. */
 export function openSession(overrides: Partial<FakeHostSetup>): PlayedSession {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), "fy-claude-"));
-  const repo = path.join(base, "repo");
-  const configDir = path.join(base, "config");
-  const dataDir = path.join(base, "data");
-  const home = path.join(base, "home");
-  for (const dir of [repo, configDir, dataDir, home]) fs.mkdirSync(dir);
-  initGitDir(repo);
-  const host = createFakeHost({
-    ...fakeHostSetup(PLUGIN, repo, configDir),
-    ...overrides,
-    env: { FEATYARD_DATA_DIR: dataDir, PI_FY_HOME: home, ...overrides.env },
-  });
-  opened.push({ host, base });
-  return { host, repo, configDir, dataDir, home };
+  const { base, folders } = newFolders();
+  return hostIn(folders, base, overrides, rootNamed(folders));
+}
+
+/**
+ * A session, not started yet, whose person names no data root: the engine finds it by the
+ * plugin's rules, taking the session's `home` for the person's home folder.
+ */
+export function openUnrooted(overrides: Partial<FakeHostSetup>): PlayedSession {
+  const { base, folders } = newFolders();
+  return hostIn(folders, base, overrides, rootFound(folders));
+}
+
+/**
+ * Another process of the host in the folders of `session`, not started yet: what a person gets
+ * who quits and starts the host again in the same project. `session` is closed first.
+ */
+export async function reopen(session: PlayedSession, overrides: Partial<FakeHostSetup>): Promise<PlayedSession> {
+  await session.host.close();
+  const { host: _closed, ...folders } = session;
+  return hostIn(folders, NO_BASE, overrides, rootNamed(folders));
 }
 
 /**
@@ -119,6 +181,7 @@ export async function startSession(overrides: Partial<FakeHostSetup>): Promise<P
 export async function closeSessions(): Promise<void> {
   for (const { host, base } of opened.splice(0)) {
     await host.close();
+    if (base === NO_BASE) continue;
     try {
       fs.rmSync(base, { recursive: true, force: true, maxRetries: REMOVE_RETRIES, retryDelay: REMOVE_RETRY_MS });
     } catch {
@@ -142,4 +205,98 @@ export function stateOf(session: PlayedSession, slug: string): FeatureState | nu
 /** The band as the host draws it. */
 export function bandOf(session: PlayedSession): Promise<string[]> {
   return session.host.band(COLUMNS);
+}
+
+/** Where the bridge keeps what the plugin's extensions appended to a session. */
+function journalFile(session: PlayedSession, sessionId: string): string {
+  return path.join(session.configDir, "pi-bridge", "sessions", "featyard", sessionId, "main.jsonl");
+}
+
+/** One entry of a session's journal: who wrote it, and what. */
+export interface JournalEntry {
+  customType: string;
+  data: unknown;
+}
+
+/** What the extensions appended to the session `sessionId`, oldest first; nothing for a session without a journal. */
+export function journalOf(session: PlayedSession, sessionId: string): JournalEntry[] {
+  const file = journalFile(session, sessionId);
+  if (!fs.existsSync(file)) return [];
+  const lines = fs.readFileSync(file, "utf8").split("\n");
+  return lines
+    .filter((line) => line !== "")
+    .map((line) => {
+      const { customType, data } = JSON.parse(line) as JournalEntry;
+      return { customType, data };
+    });
+}
+
+/** The host wrote the running session's transcript: the file is there. Resolves to its path. */
+export function keepTranscript(session: PlayedSession): string {
+  const file = session.host.session().transcriptPath;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, "{}\n");
+  return file;
+}
+
+/** Where the `.featyard` link of the folder `dir` leads. */
+export function storeOf(dir: string): string {
+  return fs.readlinkSync(path.join(dir, ".featyard"));
+}
+
+/** The engine dies as in a crash, and the plugin starts another one. */
+export async function restartEngine(host: FakeHost): Promise<void> {
+  const engines = host.children.length;
+  await host.killEngine();
+  await host.until("another engine", () => host.children.length > engines && host.availability().kind === "ready");
+}
+
+/** How long the band is waited for, and how often it is looked at meanwhile. */
+const BAND_WAIT_MS = 10_000;
+const BAND_POLL_MS = 25;
+
+/**
+ * The band once it is drawn as `lines`. What a session shows comes a moment after the session
+ * started or was replaced; when `lines` do not come in time, the answer is what is drawn instead.
+ */
+export async function bandWhen(session: PlayedSession, lines: string[]): Promise<string[]> {
+  const deadline = Date.now() + BAND_WAIT_MS;
+  for (;;) {
+    const band = await bandOf(session);
+    if (isDeepStrictEqual(band, lines) || Date.now() >= deadline) return band;
+    await new Promise((resolve) => setTimeout(resolve, BAND_POLL_MS));
+  }
+}
+
+/**
+ * From now on the person picks, of a question's options, the one that is among `labels`,
+ * and the first one of a question that offers none of them.
+ */
+export function picking(host: FakeHost, labels: string[]): void {
+  host.answers.ask = async (_question, options) =>
+    options.find((option) => labels.includes(option)) ?? options[0] ?? "";
+}
+
+/** The variables a host sets for featyard, and pi does not. */
+const HOST_VARIABLES = ["PI_FY_DATA_DIR", "PI_FY_HOST"];
+
+/**
+ * Run `run` the way featyard's code runs in a pi process of the session's project: in the
+ * repository, with the session's `home` for the person's home folder, and no host's variables.
+ */
+export function asPi<Result>(session: PlayedSession, run: () => Result): Result {
+  const savedCwd = process.cwd();
+  const saved = Object.fromEntries(["PI_FY_HOME", ...HOST_VARIABLES].map((name) => [name, process.env[name]]));
+  process.chdir(session.repo);
+  process.env.PI_FY_HOME = session.home;
+  for (const name of HOST_VARIABLES) delete process.env[name];
+  try {
+    return run();
+  } finally {
+    process.chdir(savedCwd);
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
 }
