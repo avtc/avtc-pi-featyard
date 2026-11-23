@@ -9,6 +9,7 @@ import workflowMonitorExtension, { _resetFeatureState, getActiveFeatureSlug } fr
 import { KanbanDatabase } from "../../src/kanban/data/kanban-database.js";
 import { resetInstances, setDatabaseInstance } from "../../src/kanban/kanban-bridge.js";
 import { isPhaseActive, isPhaseDone } from "../../src/phases/phase-progression.js";
+import { resetFeatyardConfig, setFeatyardConfig } from "../../src/settings/settings-ui.js";
 import { loadFeatureState } from "../../src/state/feature-state.js";
 import { initGitDir } from "../helpers/git-template.js";
 import {
@@ -279,6 +280,54 @@ describe("fy-plan / fy-design skill invocation with design doc path", () => {
     const state = loadFeatureState("2026-05-10-my-feature", null);
     const v = { currentPhase: state?.workflow.currentPhase ?? null, completedAt: state?.completedAt ?? null };
     expect(isPhaseActive(v, "design")).toBe(true);
+  });
+
+  describe("the model of the stage a skill's document starts", () => {
+    const STAGE_MODELS = { design: "anthropic/design-m", plan: "anthropic/plan-m", implement: "local/impl-m" };
+
+    beforeEach(() => {
+      setFeatyardConfig({
+        "stage-models": STAGE_MODELS,
+        "default-model": null,
+        "kanban-port": null,
+      } as unknown as Parameters<typeof setFeatyardConfig>[0]);
+    });
+
+    afterEach(() => {
+      resetFeatyardConfig();
+    });
+
+    /** The models set while the person's `input` runs in a session without a feature. */
+    async function modelsSetBy(input: string): Promise<string[]> {
+      const fake = createFakePi();
+      const set: string[] = [];
+      fake.api.setModel = (async (model: unknown) => {
+        const { provider, id } = model as { provider: string; id: string };
+        set.push(`${provider}/${id}`);
+        return true;
+      }) as unknown as () => Promise<boolean>;
+      workflowMonitorExtension(fake.api as unknown as ExtensionAPI);
+      const ctx = {
+        ...planCtx,
+        modelRegistry: { find: (provider: string, id: string) => ({ provider, id }) },
+      } as unknown as ExtensionContext;
+      await fireAllHandlers(fake.handlers, "session_start", { source: "user" as const, hasUI: false }, ctx);
+      set.length = 0;
+
+      await getSingleHandler(fake.handlers, "input")(
+        { source: "user" as const, text: input } as unknown as ExtensionEvent,
+        ctx,
+      );
+      return set;
+    }
+
+    test.each([
+      ["/skill:fy-design docs/featyard/designs/2026-06-25-staged-design.md", "anthropic/design-m"],
+      ["/skill:fy-plan docs/featyard/designs/2026-06-25-staged-design.md", "anthropic/plan-m"],
+      ["/skill:fy-implement .featyard/task-plans/2026-06-25-staged-task-plan.md", "local/impl-m"],
+    ])("%s sets the stage's model", async (input, model) => {
+      expect(await modelsSetBy(input)).toEqual([model]);
+    });
   });
 
   test("fy-plan without a design doc path does not activate", async () => {

@@ -182,6 +182,17 @@ describe("the model of the main loop", () => {
     expect(await bandOf(session)).toEqual(bandIn("■■◧□□□□", "implement", ["impl-m"]));
   }, 60_000);
 
+  it("is the stage's when a skill with a document's path starts the feature at that stage", async () => {
+    const session = await configured("main-model");
+    const { host } = session;
+
+    await host.skill("fy-plan", DESIGN_DOC);
+
+    expect(featureOf(session, SLUG).workflow.currentPhase).toBe("plan");
+    expect(await mainModel(host)).toBe("plan-m");
+    expect(await bandOf(session)).toEqual(bandIn("■◧□□□□□", "plan", ["plan-m"]));
+  }, 60_000);
+
   it.each([
     "command",
     "picker",

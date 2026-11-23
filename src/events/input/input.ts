@@ -37,17 +37,22 @@ export function registerInput(pi: ExtensionAPI, handler: FeatureSession): void {
     if (event.source === "extension") return;
     const text = event.text;
 
-    /** Helper: track input text, persist, and apply model override if phase advanced */
+    /**
+     * Whether this input started a feature at the phase of its skill. The feature's state is
+     * made with that phase, so the tracker sees no advance.
+     */
+    let isStartedAtPhase = false;
+
+    /** Helper: track input text, persist, and apply the stage's model to a phase the input advanced to or started */
     async function processInputText(): Promise<boolean> {
       const changed = handler.processSkillInput(text);
       if (changed) {
         persistState(pi, handler);
         updateWidget(handler, NO_FEATURE_STATE);
-        // Phase advanced — apply model override
-        const phaseAfter = handler.getWorkflowState()?.currentPhase;
-        if (phaseAfter) {
-          await applyModelOverride(pi, ctx, phaseAfter, resolveLoopIndex(phaseAfter));
-        }
+      }
+      const phaseAfter = handler.getWorkflowState()?.currentPhase;
+      if ((changed || isStartedAtPhase) && phaseAfter) {
+        await applyModelOverride(pi, ctx, phaseAfter, resolveLoopIndex(phaseAfter));
       }
       return changed;
     }
@@ -109,6 +114,7 @@ export function registerInput(pi: ExtensionAPI, handler: FeatureSession): void {
           const designPath = pathMatch?.[1] ?? "";
           const targetPhase: Phase = invokedSkill === "fy-plan" ? "plan" : "design";
           await activateFromDesignSkill(ctx, handler, designSlug, designPath, targetPhase);
+          isStartedAtPhase = true;
           log.info(`Activated/created feature state for ${designSlug} from ${invokedSkill} skill invocation`);
           persistState(pi, handler);
           updateWidget(handler, NO_FEATURE_STATE);

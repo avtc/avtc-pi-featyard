@@ -8,6 +8,7 @@
  */
 
 import fs from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import path from "node:path";
 import type { PlayedSession } from "./session-kit.js";
@@ -56,8 +57,11 @@ export function tokenFile(session: PlayedSession): string {
   return path.join(session.dataDir, "kanban", "auth_token.txt");
 }
 
-/** A request of the server at `port`; `token` is null for one that names none. */
-export async function requestBoard(
+/**
+ * A request of the server at `port`; `token` is null for one that names none. Made without
+ * `fetch`, which refuses a number of ports a server may be given.
+ */
+export function requestBoard(
   port: number,
   token: string | null,
   method: string,
@@ -66,14 +70,19 @@ export async function requestBoard(
 ): Promise<Answered> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (token !== null) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(`http://localhost:${port}${route}`, {
-    method,
-    headers,
-    body: body === null ? undefined : JSON.stringify(body),
+  return new Promise((resolve, reject) => {
+    const request = http.request({ host: "localhost", port, path: route, method, headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => {
+        const text = Buffer.concat(chunks).toString("utf8");
+        const isJson = (response.headers["content-type"] ?? "").includes("json");
+        resolve({ status: response.statusCode ?? 0, body: isJson ? JSON.parse(text) : text });
+      });
+    });
+    request.on("error", reject);
+    request.end(body === null ? undefined : JSON.stringify(body));
   });
-  const text = await response.text();
-  const isJson = (response.headers.get("content-type") ?? "").includes("json");
-  return { status: response.status, body: isJson ? JSON.parse(text) : text };
 }
 
 /** The boards the session named so far, as `/fy-kanban` told the person. */
