@@ -1,0 +1,8 @@
+{
+	"avtc-pi-subagent": {
+		"subagent-models": {
+			"fy-researcher": "anthropic/opus-p"
+		},
+		"default-model": "anthropic/project-m"
+	}
+}

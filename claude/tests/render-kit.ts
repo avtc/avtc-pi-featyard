@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { FakeHost } from "avtc-claude-pi-bridge/testing";
-import { renderSkillInvocation } from "../../tests/helpers/golden-matrix.js";
+import { renderAgentBody, renderSkillInvocation } from "../../tests/helpers/golden-matrix.js";
 import { setTestSettings } from "../../tests/helpers/settings-test-helpers.js";
 import { PLUGIN, type PlayedSession, stateOf } from "./session-kit.js";
 
@@ -35,6 +35,27 @@ function engineEnv(session: PlayedSession, forkMode: string): Record<string, str
 }
 
 /**
+ * Put this process where the engine's renders: under its variables, in the
+ * session's repository, with the default settings. The answer puts the
+ * variables and the folder back.
+ */
+function asEngine(session: PlayedSession, forkMode: string): () => void {
+  const env = engineEnv(session, forkMode);
+  const savedEnv = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+  const savedCwd = process.cwd();
+  Object.assign(process.env, env);
+  process.chdir(session.repo);
+  setTestSettings(null);
+  return () => {
+    process.chdir(savedCwd);
+    for (const [key, value] of Object.entries(savedEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  };
+}
+
+/**
  * What the golden render's pipeline makes of the skill for the state the
  * engine wrote of the feature `slug`: in the session's repository, under the
  * engine's variables and the default settings. `forkMode` is the reviewers'
@@ -44,20 +65,11 @@ function rendered(session: PlayedSession, slug: string, skill: string, args: str
   const state = stateOf(session, slug);
   if (state === null) throw new Error(`the engine wrote no state of ${slug}`);
   const invocation = args === NO_ARGS ? `/skill:${skill}` : `/skill:${skill} ${args}`;
-  const env = engineEnv(session, forkMode);
-  const savedEnv = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
-  const savedCwd = process.cwd();
-  Object.assign(process.env, env);
-  process.chdir(session.repo);
+  const leave = asEngine(session, forkMode);
   try {
-    setTestSettings(null);
     return renderSkillInvocation(invocation, { state, emptyLoops: {}, isAutoAgent: false });
   } finally {
-    process.chdir(savedCwd);
-    for (const [key, value] of Object.entries(savedEnv)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
+    leave();
   }
 }
 
@@ -90,4 +102,41 @@ export function expectedSkill(
   forkMode: string,
 ): string {
   return inHostNames(rendered(session, slug, skill, args, forkMode), session.host);
+}
+
+/** A dispatch that gives the agent no task: what its type is registered with. */
+export const NO_TASK = null;
+/** No feature is in work. */
+export const NO_FEATURE = null;
+
+/** The end of the name an agent goes by when it runs as a fork. */
+const FORK_SUFFIX = "-fork";
+
+/** An agent's file without its frontmatter and the space around the rest: its prompt before anything is rendered into it. */
+function agentBody(agent: string): string {
+  const text = fs.readFileSync(path.join(PLUGIN, "..", "agents", `${agent}.md`), "utf8");
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trim();
+}
+
+/**
+ * The role instructions an agent reads, as the suite expects them for a
+ * dispatch: the extension's own render of the agent's file for the state the
+ * engine wrote of the feature `slug` (null for a session without a feature),
+ * in the host's names. For an agent that preloads no skill.
+ */
+export async function expectedAgent(
+  session: PlayedSession,
+  slug: string | null,
+  agent: string,
+  task: string | null,
+  isFork: boolean,
+): Promise<string> {
+  const state = slug === NO_FEATURE ? NO_FEATURE : stateOf(session, slug);
+  const leave = asEngine(session, FRESH);
+  try {
+    const agentName = isFork ? `${agent}${FORK_SUFFIX}` : agent;
+    return inHostNames(await renderAgentBody(agentBody(agent), { agentName, task, isFork }, state), session.host);
+  } finally {
+    leave();
+  }
 }

@@ -14,7 +14,7 @@
 import { type FakeHost, type FakeTurn, shellRan } from "avtc-claude-pi-bridge/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { DUAL, expectedSkill, FRESH } from "./render-kit.js";
-import { bandOf, closeSessions, openSession, type PlayedSession, writeSettings } from "./session-kit.js";
+import { bandOf, closeSessions, type PlayedSession, startWith, writeSettings } from "./session-kit.js";
 import { advance, callOwn, featureOf, MAIN_LOOP, NO_INPUT, ready, settle } from "./turn-kit.js";
 
 const SLUG = "2026-01-05-compaction-suite";
@@ -52,15 +52,12 @@ function framing(phase: string): string {
 }
 
 /** A session whose person set `values` for the extension `extension` before it started. */
-async function configured(
-  overrides: Parameters<typeof openSession>[0],
+function configured(
+  overrides: Parameters<typeof startWith>[0],
   extension: string,
   values: Record<string, string>,
 ): Promise<PlayedSession> {
-  const session = openSession(overrides);
-  writeSettings(session, extension, values);
-  await session.host.start("startup");
-  return session;
+  return startWith(overrides, (session) => writeSettings(session, extension, values));
 }
 
 /**

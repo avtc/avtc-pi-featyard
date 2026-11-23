@@ -7,7 +7,7 @@
  * a turn.
  */
 
-import type { FakeTurn, HostToolAnswer } from "avtc-claude-pi-bridge/testing";
+import type { FakeHost, FakeTurn, HostToolAnswer } from "avtc-claude-pi-bridge/testing";
 import type { FeatureState } from "../../src/state/feature-state.js";
 import { DRAIN_DELAY_MS } from "../../src/state/post-turn-dispatch.js";
 import { type PlayedSession, stateOf } from "./session-kit.js";
@@ -45,6 +45,32 @@ export function ready(turn: FakeTurn, input: Record<string, unknown>): Promise<H
 /** The model signals a task ready, or names the task to start. */
 export function advance(turn: FakeTurn, input: Record<string, unknown>): Promise<HostToolAnswer> {
   return callOwn(turn, ADVANCE, input);
+}
+
+/** A review that found nothing. */
+export const CLEAN_REVIEW = { issuesFound: 0 };
+
+/**
+ * A turn of the main loop that signals the phase ready with `input`, ends, and
+ * is followed by the prompt the plugin enters. Resolves to the model the
+ * turn's request named.
+ */
+export async function signalTurn(host: FakeHost, input: Record<string, unknown>): Promise<string | null> {
+  const turn = await host.turn(MAIN_LOOP);
+  const { model } = await turn.step({ answer: "Working.", toolUses: [] });
+  await ready(turn, input);
+  await turn.end("Done.", "answer");
+  await host.nextSubmitted();
+  return model;
+}
+
+/**
+ * The feature of `designDoc` goes from its design to implement: the reviews
+ * of the design and of the plan find nothing, and the person lets it on.
+ */
+export async function flyToImplement(host: FakeHost, designDoc: string): Promise<void> {
+  await host.skill("fy-design", designDoc);
+  for (const signal of [NO_INPUT, CLEAN_REVIEW, NO_INPUT, CLEAN_REVIEW]) await signalTurn(host, signal);
 }
 
 /** The state the engine wrote of the feature `slug`. */

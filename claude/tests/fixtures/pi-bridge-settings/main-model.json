@@ -1,0 +1,8 @@
+{
+	"avtc-pi-featyard": {
+		"stage-models": {
+			"plan": "anthropic/plan-m",
+			"implement": "local/impl-m"
+		}
+	}
+}

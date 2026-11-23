@@ -1,0 +1,16 @@
+{
+	"avtc-pi-subagent": {
+		"subagent-models": {
+			"fy-researcher": "anthropic/haiku",
+			"fy-*-reviewer": ["anthropic/opus-a", "anthropic/opus-b"],
+			"general-*": "local/glm-x"
+		},
+		"default-model": "anthropic/default-m"
+	},
+	"avtc-pi-featyard": {
+		"stage-models": {
+			"design": ["anthropic/d-1", "anthropic/d-2"],
+			"implement": "anthropic/impl-m"
+		}
+	}
+}

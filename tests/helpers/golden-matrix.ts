@@ -194,6 +194,31 @@ export function renderSkillInvocation(invocation: string, session: SkillRenderSe
   );
 }
 
+/** How an agent is dispatched: the name it goes by, its task, and whether it runs as a fork. */
+export interface AgentDispatch {
+  agentName: string;
+  task: string | null;
+  isFork: boolean;
+}
+
+/**
+ * What an agent's `body` renders to through the real subagent integration for a dispatch, in a
+ * session whose active feature is `state` (null when it has none), under the settings and host
+ * variables in force.
+ */
+export async function renderAgentBody(
+  body: string,
+  dispatch: AgentDispatch,
+  state: FeatureState | null,
+): Promise<string> {
+  setHandlerRef(state === null ? null : sessionFor(state));
+  try {
+    return await captureAgentTransformer()(body, dispatch);
+  } finally {
+    setHandlerRef(null);
+  }
+}
+
 /**
  * Render every prompt artifact for one case through the real template pipeline, with `hostEnv`
  * set for the duration (the host integration variables):

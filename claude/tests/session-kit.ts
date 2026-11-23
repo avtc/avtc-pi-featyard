@@ -8,6 +8,7 @@
  * person's is read or written.
  */
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -65,6 +66,46 @@ export function openSession(overrides: Partial<FakeHostSetup>): PlayedSession {
  */
 export function writeSettings(session: PlayedSession, extension: string, values: Record<string, string>): void {
   fs.writeFileSync(path.join(session.configDir, `${extension}-settings.json`), JSON.stringify(values));
+}
+
+/** Where the bridge's own settings are, under a config folder and under a project's `.claude`. */
+const BRIDGE_SETTINGS = ["pi-bridge", "settings.json"];
+const FIXTURES = fileURLToPath(new URL("./fixtures/pi-bridge-settings/", import.meta.url));
+
+/**
+ * The bridge's settings file of the session, taken from the fixture `fixture`: the person's
+ * (`global`, for every project) or the project's. It holds the model settings of the hosted
+ * extensions, by section. Written before the session starts.
+ */
+export function useBridgeSettings(session: PlayedSession, level: "global" | "project", fixture: string): void {
+  const root = level === "global" ? session.configDir : path.join(session.repo, ".claude");
+  const file = path.join(root, ...BRIDGE_SETTINGS);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.copyFileSync(path.join(FIXTURES, `${fixture}.json`), file);
+}
+
+/**
+ * The repository gets its first commit. What needs a history works from then on: a worktree
+ * for a feature, and the check that tests are written before the source they cover.
+ */
+export function commitRepo(session: PlayedSession): void {
+  const identity = ["-c", "user.name=featyard-suite", "-c", "user.email=suite@example.invalid"];
+  execFileSync(
+    "git",
+    [...identity, "-c", "commit.gpgsign=false", "commit", "--quiet", "--allow-empty", "-m", "The first commit"],
+    { cwd: session.repo, stdio: "ignore" },
+  );
+}
+
+/** A session the host has started, after `prepare` put the person's files in place. */
+export async function startWith(
+  overrides: Partial<FakeHostSetup>,
+  prepare: (session: PlayedSession) => void,
+): Promise<PlayedSession> {
+  const session = openSession(overrides);
+  prepare(session);
+  await session.host.start("startup");
+  return session;
 }
 
 /** A session the host has started. */
