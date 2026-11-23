@@ -130,6 +130,8 @@ export const FEATYARD_SCHEMA: SettingsSchema = {
         ["master", "master"],
         ["develop", "develop"],
       ],
+      // Any branch of the repository is a base branch: the presets are the common names.
+      supportsCustomValues: true,
     },
     {
       // Age threshold (days) for the background artifact sweep. The newest-file mtime
