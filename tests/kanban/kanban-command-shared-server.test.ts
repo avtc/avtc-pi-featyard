@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 avtc <tarasenkov@gmail.com>
 
+import { execFile } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import type * as httpType from "node:http";
 import { tmpdir } from "node:os";
@@ -171,5 +172,59 @@ describe("fy:kanban command handler with shared server", () => {
     const projects = db.listProjects();
     const existingProjects = projects.filter((p) => p.id === projectId);
     expect(existingProjects.length).toBe(1);
+  });
+});
+
+describe("fy:kanban and the browser", () => {
+  /** Runs /fy:kanban over a board that is already served; gives the address it named. */
+  async function openBoard(): Promise<string> {
+    const dataDir = mkdtempSync(join(tmpdir(), "kanban-browser-"));
+    TEMP_DIRS.push(dataDir);
+    const db = await KanbanDatabase.create(dataDir);
+    const result = await createServer(db, 0, null, { dataDir });
+    SERVERS.push(result.server);
+    setDatabase(db);
+    const { api, registeredCommands } = createFakeApi();
+    await kanbanExtension(api, null);
+    setSharedServerInstance({ server: result.server, port: result.port, authToken: result.authToken });
+
+    const named: string[] = [];
+    const ctx = {
+      ui: {
+        notify(message: string) {
+          named.push(message);
+        },
+        onTerminalInput() {
+          return () => {};
+        },
+      },
+    };
+    vi.mocked(execFile).mockClear();
+    const cmd = registeredCommands.get("fy:kanban");
+    await (cmd as NonNullable<typeof cmd>).handler("", ctx as unknown as ExtensionCommandContext);
+    const address = named.find((message) => message.startsWith("Kanban board: "));
+    expect(address).toContain(`http://localhost:${result.port}`);
+    return (address as string).slice("Kanban board: ".length);
+  }
+
+  test("a test sandbox names the board's address and opens no browser", async () => {
+    expect(process.env.PI_FY_HOME).toBeDefined();
+
+    await openBoard();
+
+    expect(execFile).not.toHaveBeenCalled();
+  });
+
+  test("outside a sandbox the browser is opened at the board's address", async () => {
+    const sandbox = process.env.PI_FY_HOME;
+    delete process.env.PI_FY_HOME;
+    try {
+      const address = await openBoard();
+
+      expect(execFile).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(execFile).mock.calls[0]?.[1]).toContain(address);
+    } finally {
+      process.env.PI_FY_HOME = sandbox;
+    }
   });
 });

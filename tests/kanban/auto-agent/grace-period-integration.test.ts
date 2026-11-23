@@ -570,6 +570,51 @@ describe("Grace period integration", () => {
     }
   });
 
+  test("Point B: a new session that is not started still tells the person of the finished design", async () => {
+    const { db, projectId } = await setupTestDb();
+    const { api, registeredCommands } = createFakeApi();
+    setTestSettings(null);
+    setSetting("designApprovalEnabled", false);
+
+    try {
+      await kanbanExtension(api, null);
+      db.createFeature({ projectId, slug: "design-feat-held", title: "Design Feature Held", lane: "design" });
+
+      const notifications: string[] = [];
+      let isAsked = false;
+      const ctx = {
+        ui: {
+          notify(message: string) {
+            notifications.push(message);
+          },
+          onTerminalInput() {
+            return () => {};
+          },
+        },
+        // The switch is refused: `withSession` never runs.
+        newSession: async () => {
+          isAsked = true;
+          return { cancelled: true };
+        },
+      };
+      const startCmd = registeredCommands.get("fy:auto-designer");
+      await startCmd?.handler("", ctx as unknown as ExtensionCommandContext);
+      isAsked = false;
+
+      await globalThis.__piKanban?.autoAgentCallback?.onFeatureComplete("design-feat-held");
+
+      expect(isAsked).toBe(true);
+      expect(db.findFeatureBySlug("design-feat-held", projectId)?.lane).toBe("ready");
+      expect(notifications).toContain(
+        '✅ Auto-designer finished: "design-feat-held" → ready. Polling for next design feature...',
+      );
+      expect(globalThis.__piKanban?.autoAgent?.getState()).toBe("polling");
+    } finally {
+      setTestSettings(null);
+      setSetting("designApprovalEnabled", true);
+    }
+  });
+
   test("onExpired guard prevents activation when agent is paused", async () => {
     vi.useFakeTimers();
 

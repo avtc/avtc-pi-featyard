@@ -171,6 +171,8 @@ export function registerKanbanCommands(pi: ExtensionAPI, ctx: KanbanContext): vo
         ? `http://localhost:${server.port}?project=${projectId}`
         : `http://localhost:${server.port}`;
       cmdCtx.ui.notify(`Kanban board: ${url}`, "info");
+      // The browser is production-only: a test sandbox (PI_FY_HOME set) names the address and opens nothing.
+      if (process.env.PI_FY_HOME !== undefined) return;
       // Open in browser (platform-specific)
       const { execFile } = await import("node:child_process");
       if (process.platform === "win32") {

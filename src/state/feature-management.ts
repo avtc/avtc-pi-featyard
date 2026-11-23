@@ -68,6 +68,8 @@ export async function activateWorkflowForFeature(
   // Now advance to the target phase
   handler.setCurrentPhase(phase);
   log.info(`[workflow] activateWorkflowForFeature: slug=${slug}, phase=${phase}`);
+  // The widget shows the feature the session works on from here.
+  globalThis.__piWorkflowMonitor?.requestWidgetUpdate?.();
 
   // Apply model override for the new phase
   const refs = globalThis.__piWorkflowMonitor?.modelOverrideRefs;
@@ -111,6 +113,8 @@ export async function resumeWorkflowForFeature(
 
   // Sync env vars from restored state
   syncEnvVarsFromState(handler);
+  // The widget shows the feature the session works on from here.
+  globalThis.__piWorkflowMonitor?.requestWidgetUpdate?.();
 
   // Capture base commit SHA if in implement phase and not yet captured (path 10 — setFullState bypasses onPhaseChange)
   if (featureState && handler.getWorkflowState()?.currentPhase === "implement" && !featureState.git.baseCommitSha) {

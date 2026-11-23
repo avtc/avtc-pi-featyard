@@ -469,8 +469,10 @@ export async function onFeatureComplete(slug: string, deps: OnFeatureCompleteDep
 
       const guard = globalThis.__piCtx;
       const newSession = guard?.newSession;
+      // No new session, or one that was not started: the agent polls on in this one.
+      let isSwitched = false;
       if (newSession) {
-        await withAutoAgentReplacement(() =>
+        const switched = await withAutoAgentReplacement(() =>
           newSession({
             parentSession: guard?.sessionManager?.getSessionFile?.() || undefined,
             withSession: async (newCtx) => {
@@ -484,7 +486,9 @@ export async function onFeatureComplete(slug: string, deps: OnFeatureCompleteDep
             },
           }),
         );
-      } else {
+        isSwitched = !switched?.cancelled;
+      }
+      if (!isSwitched) {
         notify(
           `✅ Auto-${sm.getRole()} finished: "${slug}" → ready. Polling for next design feature...`,
           DEFAULT_NOTIFY_LEVEL,
