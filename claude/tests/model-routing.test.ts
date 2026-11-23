@@ -157,7 +157,7 @@ describe("the model of the main loop", () => {
 
   /** The band of a feature of this suite in `phase`, and the line of the model the plugin set under it. */
   function bandIn(squares: string, phase: string, model: string[]): string[] {
-    return [`🅵 ${squares} ${phase} · ${SLUG}`, ...model];
+    return [`🅵 ${squares} ${phase} · 1. ${SLUG}`, ...model];
   }
 
   it("is the stage's from the turn that starts the phase, and the host's in a stage that names none", async () => {

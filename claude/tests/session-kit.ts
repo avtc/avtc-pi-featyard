@@ -71,6 +71,12 @@ function rootFound(folders: Folders): Record<string, string> {
   return { FEATYARD_DATA_DIR: "", PI_FY_HOME: folders.home, USERPROFILE: folders.home, HOME: folders.home };
 }
 
+/**
+ * The engine is no test process, though a suite starts it: it keeps its board in a database
+ * of its own, under the session's data root.
+ */
+const NOT_A_TEST = { VITEST: "", NODE_ENV: "" };
+
 /** A host that is not started yet, in `folders`; the test's end closes it, and removes `base` with it. */
 function hostIn(
   folders: Folders,
@@ -81,7 +87,7 @@ function hostIn(
   const host = createFakeHost({
     ...fakeHostSetup(PLUGIN, folders.repo, folders.configDir),
     ...overrides,
-    env: { ...env, ...overrides.env },
+    env: { ...NOT_A_TEST, ...env, ...overrides.env },
   });
   opened.push({ host, base });
   return { host, ...folders };
@@ -122,11 +128,37 @@ export async function reopen(session: PlayedSession, overrides: Partial<FakeHost
 }
 
 /**
+ * Another process of the host in the folders of `session`, not started yet, beside the first
+ * one: what a person gets who starts the host in a second terminal of the same project.
+ */
+export function openBeside(session: PlayedSession, overrides: Partial<FakeHostSetup>): PlayedSession {
+  const { host: _first, ...folders } = session;
+  return hostIn(folders, NO_BASE, overrides, rootNamed(folders));
+}
+
+/**
+ * A session of another project, not started yet, whose person names the data root of
+ * `session`: its own repository, the other folders shared.
+ */
+export function openOtherProject(session: PlayedSession, overrides: Partial<FakeHostSetup>): PlayedSession {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "fy-claude-"));
+  const { host: _first, ...shared } = session;
+  const folders = { ...shared, repo: path.join(base, "other") };
+  fs.mkdirSync(folders.repo);
+  initGitDir(folders.repo);
+  return hostIn(folders, base, overrides, rootNamed(folders));
+}
+
+/**
  * The person's settings of the hosted extension `extension` (`avtc-pi-featyard`,
  * `avtc-pi-todo`), for every project. Written before the session starts: the
  * engine reads them when it loads the extension.
  */
-export function writeSettings(session: PlayedSession, extension: string, values: Record<string, string>): void {
+export function writeSettings(
+  session: PlayedSession,
+  extension: string,
+  values: Record<string, string | number | boolean>,
+): void {
   fs.writeFileSync(path.join(session.configDir, `${extension}-settings.json`), JSON.stringify(values));
 }
 
@@ -179,8 +211,10 @@ export async function startSession(overrides: Partial<FakeHostSetup>): Promise<P
 
 /** End every session a test opened and remove its folders. For `afterEach`. */
 export async function closeSessions(): Promise<void> {
-  for (const { host, base } of opened.splice(0)) {
-    await host.close();
+  const sessions = opened.splice(0);
+  // Every host first: one that plays beside another works in the other's folders.
+  for (const { host } of sessions) await host.close();
+  for (const { base } of sessions) {
     if (base === NO_BASE) continue;
     try {
       fs.rmSync(base, { recursive: true, force: true, maxRetries: REMOVE_RETRIES, retryDelay: REMOVE_RETRY_MS });

@@ -58,7 +58,7 @@ describe("a skill the person runs", () => {
       expect(answer, skill).not.toMatch(/`(?:phase_ready|task_ready_advance|add_to_backlog|todo_[a-z]+)`/);
     }
     expect(FLIGHT.map(([skill]) => skill).sort()).toEqual(SKILLS);
-    expect(await bandOf(session)).toEqual([`🅵 ■■■■■■◧ finish · ${SLUG}`]);
+    expect(await bandOf(session)).toEqual([`🅵 ■■■■■■◧ finish · 1. ${SLUG}`]);
   });
 
   it("names the plugin's tools, commands and skills as the host knows them", async () => {
@@ -84,7 +84,7 @@ describe("a skill the person runs", () => {
     const state = stateOf(session, SLUG);
     expect(state?.featureSlug).toBe(SLUG);
     expect(state?.workflow).toEqual({ currentPhase: "plan", designDoc: DESIGN_DOC, planDoc: null });
-    expect(await bandOf(session)).toEqual([`🅵 ■◧□□□□□ plan · ${SLUG}`]);
+    expect(await bandOf(session)).toEqual([`🅵 ■◧□□□□□ plan · 1. ${SLUG}`]);
     expect(answer).toContain(`**Design doc:** \`${DESIGN_DOC}\``);
   });
 
@@ -117,18 +117,18 @@ describe("a skill the person runs", () => {
     const first = await session.host.skill("fy-design-review", NO_ARGS);
     expect(stateOf(session, SLUG)?.design).toMatchObject({ reviewActive: true, reviewLoopCount: 1 });
     expect(first).toContain("**Review loop:** `0`");
-    expect(await bandOf(session)).toEqual([`🅵 ◧□□□□□□ design #1 · ${SLUG}`]);
+    expect(await bandOf(session)).toEqual([`🅵 ◧□□□□□□ design #1 · 1. ${SLUG}`]);
 
     const second = await session.host.skill("fy-design-review", NO_ARGS);
     expect(stateOf(session, SLUG)?.design).toMatchObject({ reviewActive: true, reviewLoopCount: 2 });
     expect(second).toContain("**Review loop:** `1`");
-    expect(await bandOf(session)).toEqual([`🅵 ◧□□□□□□ design #2 · ${SLUG}`]);
+    expect(await bandOf(session)).toEqual([`🅵 ◧□□□□□□ design #2 · 1. ${SLUG}`]);
 
     await session.host.skill("fy-plan", DESIGN_DOC);
     await session.host.skill("fy-plan-review", NO_ARGS);
     expect(stateOf(session, SLUG)?.plan).toMatchObject({ reviewActive: true, reviewLoopCount: 1 });
     expect(stateOf(session, SLUG)?.design).toMatchObject({ reviewLoopCount: 2 });
-    expect(await bandOf(session)).toEqual([`🅵 ■◧□□□□□ plan #1 · ${SLUG}`]);
+    expect(await bandOf(session)).toEqual([`🅵 ■◧□□□□□ plan #1 · 1. ${SLUG}`]);
   });
 
   it("is answered with the reason while the engine cannot run", async () => {

@@ -93,6 +93,29 @@ export async function flyThroughTasks(host: FakeHost, task: string): Promise<voi
 }
 
 /**
+ * The feature goes from verify to its review: a test run that passes, and the
+ * phase's signal. Resolves once the plugin entered the review skill.
+ */
+export async function flyThroughVerify(host: FakeHost): Promise<void> {
+  const turn = await host.turn(MAIN_LOOP);
+  await turn.call("Bash", { command: "npm test" }, TESTS_PASSED);
+  await ready(turn, NO_INPUT);
+  await turn.end("Done.", "answer");
+  await host.nextSubmitted();
+}
+
+/**
+ * The feature goes from its plan to its review: the plan's review finds
+ * nothing, one task, a test run that passes. Resolves once the plugin entered
+ * the review skill.
+ */
+export async function flyPlanToReview(host: FakeHost, task: string): Promise<void> {
+  for (const signal of [NO_INPUT, CLEAN_REVIEW]) await signalTurn(host, signal);
+  await flyThroughTasks(host, task);
+  await flyThroughVerify(host);
+}
+
+/**
  * The feature of `designDoc` goes from its design to finish: one task, a test
  * run that passes, a review that finds nothing, and the person's `/fy-next`
  * after the hand-over. Resolves once the plugin entered the finish skill.
@@ -100,12 +123,8 @@ export async function flyThroughTasks(host: FakeHost, task: string): Promise<voi
 export async function flyToFinish(host: FakeHost, designDoc: string, task: string): Promise<void> {
   await flyToImplement(host, designDoc);
   await flyThroughTasks(host, task);
-  let turn = await host.turn(MAIN_LOOP);
-  await turn.call("Bash", { command: "npm test" }, TESTS_PASSED);
-  await ready(turn, NO_INPUT);
-  await turn.end("Done.", "answer");
-  await host.nextSubmitted();
-  turn = await host.turn(MAIN_LOOP);
+  await flyThroughVerify(host);
+  const turn = await host.turn(MAIN_LOOP);
   await ready(turn, CLEAN_REVIEW);
   await turn.end("Done.", "answer");
   await settle();

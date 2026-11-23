@@ -486,7 +486,7 @@ describe("a document written where no feature is in work", () => {
     const turn = await host.turn(MAIN_LOOP);
 
     expect(await wrote(session, turn, DESIGN_DOC)).toEqual(WRITTEN);
-    const design = [`🅵 ◧□□□□□□ design · ${SLUG}`];
+    const design = [`🅵 ◧□□□□□□ design · 1. ${SLUG}`];
     expect(await bandWhen(session, design)).toEqual(design);
     expect(featureOf(session, SLUG).workflow).toMatchObject({ currentPhase: "design", designDoc: DESIGN_DOC });
     // The feature guards from then on.
@@ -503,7 +503,7 @@ describe("a document written where no feature is in work", () => {
     const turn = await host.turn(MAIN_LOOP);
 
     expect(await filed(turn, "Write", { file_path: PLAN_DOC, content: "# Plan\n" })).toEqual(WRITTEN);
-    const plan = [`🅵 ■◧□□□□□ plan · ${SLUG}`];
+    const plan = [`🅵 ■◧□□□□□ plan · 1. ${SLUG}`];
     expect(await bandWhen(session, plan)).toEqual(plan);
     expect(featureOf(session, SLUG).workflow).toMatchObject({ currentPhase: "plan", planDoc: PLAN_DOC });
     expect(await wrote(session, turn, SOURCE)).toEqual({ deny: phaseRefusal("plan") });
@@ -752,7 +752,7 @@ describe("an engine that is away", () => {
     expect(host.availability().kind).toBe("unavailable");
 
     await host.until("the engine is back", () => host.availability().kind === "ready" && host.children.length === 2);
-    const design = [`🅵 ◧□□□□□□ design · ${SLUG}`];
+    const design = [`🅵 ◧□□□□□□ design · 1. ${SLUG}`];
     expect(await bandWhen(session, design)).toEqual(design);
     expect(await guards()).toEqual(refused);
     expect(host.toasts).toEqual([UNAVAILABLE]);

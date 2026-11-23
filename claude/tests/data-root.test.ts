@@ -32,7 +32,7 @@ import { featureOf } from "./turn-kit.js";
 
 const SLUG = "2026-01-05-data-root-suite";
 const DESIGN_DOC = `.featyard/designs/${SLUG}-design.md`;
-const IN_DESIGN = [`🅵 ◧□□□□□□ design · ${SLUG}`];
+const IN_DESIGN = [`🅵 ◧□□□□□□ design · 1. ${SLUG}`];
 
 const INTERACTIVE = {};
 /** The host names the session that takes over. */

@@ -42,8 +42,8 @@ const FIRST = "the-first-conversation";
 const NEW_ID = null;
 
 /** The feature's band while its design is reviewed, and once its plan started. */
-const IN_REVIEW = [`🅵 ◧□□□□□□ design #1 · ${SLUG}`];
-const IN_PLAN = [`🅵 ■◧□□□□□ plan · ${SLUG}`];
+const IN_REVIEW = [`🅵 ◧□□□□□□ design #1 · 1. ${SLUG}`];
+const IN_PLAN = [`🅵 ■◧□□□□□ plan · 1. ${SLUG}`];
 const NO_FEATURE: string[] = [];
 
 const GOES_ON = `Continue: ${SLUG}`;
@@ -236,7 +236,7 @@ describe("a feature pi works on as well, in one store", () => {
   afterEach(closeSessions);
 
   const HERE = "the-claude-conversation";
-  const IN_DESIGN = [`🅵 ◧□□□□□□ design · ${SLUG}`];
+  const IN_DESIGN = [`🅵 ◧□□□□□□ design · 1. ${SLUG}`];
 
   it("is resumed by each host into a session of its own", async () => {
     // pi linked the project into its store before the plugin came.

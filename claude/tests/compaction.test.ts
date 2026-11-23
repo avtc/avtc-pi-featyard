@@ -171,7 +171,7 @@ describe("a compaction the plugin asks for at a boundary", () => {
       REVIEW_FRAMING,
       "Run design review iteration #2",
     ]);
-    expect(await bandOf(session)).toEqual([`🅵 ◧□□□□□□ design #2 · ${SLUG}`]);
+    expect(await bandOf(session)).toEqual([`🅵 ◧□□□□□□ design #2 · 1. ${SLUG}`]);
 
     // The design's end: the person is asked first, then the plan starts in a compacted context.
     turn = await host.turn(MAIN_LOOP);
