@@ -184,6 +184,64 @@ The `/fy:settings` command opens a tabbed modal covering every setting — workf
 
 Workflow settings (workflow behavior, review-loop counts, branch policy, feature review mode, inter-task context compaction) live in `avtc-pi-featyard-settings.json` (`~/.pi/agent/` global, `<cwd>/.pi/` project overrides) and are edited via `/fy:settings`. **Model routing per phase** is configured separately in pi's shared `~/.pi/agent/settings.json` under the `"avtc-pi-featyard"` key. See [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) for the full reference.
 
+## Claude Code
+
+Featyard also runs on [Claude Code](https://claude.com/claude-code), as the `featyard` plugin: the same workflow, skills, subagents, guardrails, todo list and kanban board. Pi does not have to be installed.
+
+### Requirements
+
+- **Claude Code 2.1.330 or later**, in a terminal. The plugin does not run in the VS Code extension or on mobile.
+- **Node.js 22.13 or later** on the `PATH` — the plugin runs the workflow in a Node process of its own. Without it the line above the prompt reads `⚠ featyard unavailable — Node ≥ 22.13 not found`, and the plugin's commands are not there.
+- **Git**.
+
+### Installation
+
+```bash
+claude plugin install featyard --marketplace avtc/avtc-claude-marketplace
+```
+
+The plugin brings featyard, the todo list ([`avtc-pi-todo`](https://github.com/avtc/avtc-pi-todo)) and the parallel-work guardrail ([`avtc-pi-parallel-work-guardrail`](https://github.com/avtc/avtc-pi-parallel-work-guardrail)) with it. Subagents are Claude Code's own agents.
+
+Start a feature with `/featyard:fy-design`.
+
+### Names
+
+| In pi | In Claude Code |
+|-------|----------------|
+| `/skill:fy-design`, `/skill:fy-plan`, … | `/featyard:fy-design`, `/featyard:fy-plan`, … |
+| `/fy:next`, `/fy:resume`, `/fy:reset`, `/fy:continue` | `/fy-next`, `/fy-resume`, `/fy-reset`, `/fy-continue` |
+| `/fy:settings`, `/todo:settings`, `/parallel-work-guardrail:settings` | `/fy-settings`, `/todo-settings`, `/parallel-work-guardrail-settings` |
+| `/fy:kanban`, `/fy:kanban-release`, `/fy:auto-agent`, `/fy:auto-worker`, `/fy:auto-designer`, `/fy:auto-pause`, `/fy:auto-stop` | `/fy-kanban`, `/fy-kanban-release`, `/fy-auto-agent`, `/fy-auto-worker`, `/fy-auto-designer`, `/fy-auto-pause`, `/fy-auto-stop` |
+| `/fy:archive-artifacts`, `/fy:archive-designs` | `/fy-archive-artifacts`, `/fy-archive-designs` |
+| the tools `phase_ready`, `task_ready_advance`, `add_to_backlog` | `mcp__featyard__phase_ready`, `mcp__featyard__task_ready_advance`, `mcp__featyard__add_to_backlog` |
+| the subagent `fy-implementer` | the agent type `featyard:fy-implementer` |
+
+### Settings and data
+
+- **Settings** — `/fy-settings` opens them in a pane. They are saved to `<project>/.claude/avtc-pi-featyard-settings.json` for the project, or to `avtc-pi-featyard-settings.json` in Claude Code's config folder (`~/.claude`, or the folder `CLAUDE_CONFIG_DIR` names) for every project. Pi's settings files are not read.
+- **Model routing** — `pi-bridge/settings.json` in Claude Code's config folder, and `<project>/.claude/pi-bridge/settings.json`. See [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md#claude-code).
+- **Data root** — the folder that holds the artifact store behind `.featyard/`, its archive and the kanban data. It is the first of these that applies:
+  1. the folder the `FEATYARD_DATA_DIR` environment variable names;
+  2. pi's root `~/.pi/featyard`, when the project's `.featyard` link already points into it — pi and Claude Code then share one store, and a note names the adopted root each time the plugin starts;
+  3. `featyard/` in Claude Code's config folder.
+
+### Kanban
+
+`/fy-kanban` starts the board's server and names its address: open it in a browser. Set `kanban-port` in `pi-bridge/settings.json` to keep one server, and one address, through conversations and sessions. A card that stays locked by an agent whose session died is released with `/fy-kanban-release <id>`.
+
+### What differs from pi
+
+- **Questions** are Claude Code's own. A question with more than four options comes in pages and takes a typed number. A note for a choice is typed under "Other", then the choice is made.
+- **The guardrail's question with a time limit** (`ask-block-15m`, `ask-allow-15m`) is a pane that counts the quarter of an hour down and goes with it, on a terminal of 144 columns or more while the prompt is empty. On a narrower terminal it is Claude Code's own question: it stays on screen after the guardrail decided, and answering it then changes nothing.
+- **`/rewind`** does not roll featyard's state back. Use `/fy-resume`, `/fy-next` or `/fy-reset`.
+- **A cleared conversation** asks whether to continue the active workflow or reset it, as in pi. One cleared while the plugin is unavailable starts without the question: take the feature up with its skill or `/fy-resume`.
+- **After the plugin's process was started anew** (the line above the prompt said `featyard unavailable` for a while), the feature and the todo list are where they were. Run `/fy-continue` when the workflow does not go on by itself; an auto-agent's loop and the board's server are started again with their commands.
+- **A test run Claude Code moves to the background** gives featyard no result: the verification stays open until the tests ran again in the foreground, with a longer timeout.
+- **Reviewers dispatched as forks** run on the session's model. A model set for a subagent applies where the dispatch mode is `new`.
+- **Headless sessions** (`claude -p`) do not compact at workflow boundaries, and questions take their defaults.
+- **Not included:** the settings of `avtc-pi-subagent` for timeouts, concurrency and depth (Claude Code runs the agents), and `avtc-pi-unstuck`.
+- **A project both pi and Claude Code work on** shares its feature state and its board: keep both installs on one featyard version.
+
 ## Full suite
 
 Check out the full suite of related extensions, [avtc-pi](https://github.com/avtc/avtc-pi) — deterministic feature development, subagent delegation, working-memory, behavioral learning, parallel-work guardrails, durable decisions, notifications, and more.

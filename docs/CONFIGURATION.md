@@ -196,7 +196,7 @@ For single-iteration stages (design, plan, implement, verify, finish), only `mod
 
 ```json
 {
-  "featyard": {
+  "avtc-pi-featyard": {
     "stage-models": {
       "review": "anthropic/claude-sonnet-4-5"
     }
@@ -208,7 +208,7 @@ For single-iteration stages (design, plan, implement, verify, finish), only `mod
 
 ```json
 {
-  "featyard": {
+  "avtc-pi-featyard": {
     "stage-models": {
       "review": ["anthropic/claude-sonnet-4-5", "openai/gpt-4o", "deepseek/deepseek-chat"]
     }
@@ -242,7 +242,7 @@ Keys are matched against the agent name by specificity (exact > longest glob). `
 
 ```json
 {
-  "featyard": {
+  "avtc-pi-featyard": {
     "default-model": "anthropic/claude-sonnet-4-5",
     "stage-models": {
       "review": "openai/gpt-4o"
@@ -264,6 +264,65 @@ All phases without a `stage-models` entry use `default-model`. In this example, 
 ```
 
 This ensures at least 2 review loops run (even if loop 1 finds no issues), up to a maximum of 7, using comprehensive review with parallel subagents — and the review stage uses round-robin model rotation if configured. (Values are stored as numbers; `maxFeatureReviewRounds: 0` skips auto-review.)
+
+---
+
+## Claude Code
+
+The `featyard` plugin for Claude Code has the same settings and the same model routing. Its files are in other places, and a model is named as Claude Code knows it. Pi's files are not read.
+
+Below, *the config folder* is Claude Code's: `~/.claude`, or the folder `CLAUDE_CONFIG_DIR` names.
+
+### Settings
+
+`/fy-settings` opens the settings in a pane, with the same tabs. A change applies at once; the pane saves for the project or for every project.
+
+| Settings of | Command | File name |
+|-------------|---------|-----------|
+| featyard | `/fy-settings` | `avtc-pi-featyard-settings.json` |
+| the todo list | `/todo-settings` | `avtc-pi-todo-settings.json` |
+| the parallel-work guardrail | `/parallel-work-guardrail-settings` | `avtc-pi-parallel-work-guardrail-settings.json` |
+
+- **For every project:** the file in the config folder.
+- **For the project:** the file in `<cwd>/.claude/`. It overrides the other.
+
+### Model routing
+
+Model overrides are read from `pi-bridge/settings.json`:
+
+- **Global:** `pi-bridge/settings.json` in the config folder
+- **Project:** `<cwd>/.claude/pi-bridge/settings.json` (project overrides global)
+
+The sections and their keys are the ones described above: `"avtc-pi-featyard"` with `stage-models`, `default-model` and `kanban-port`, and `"avtc-pi-subagent"` with `subagent-models` and `default-model`.
+
+A model is written `label/id`. The part before the slash is a label of your own; the id is what Claude Code is given: an alias (`haiku`, `sonnet`, `opus`), a full model id, or a custom id of your gateway.
+
+```json
+{
+  "avtc-pi-featyard": {
+    "default-model": "claude/sonnet",
+    "stage-models": {
+      "design": "claude/claude-opus-5-5",
+      "review": ["claude/claude-opus-5-5", "claude/sonnet"]
+    },
+    "kanban-port": 4747
+  },
+  "avtc-pi-subagent": {
+    "default-model": "claude/haiku",
+    "subagent-models": {
+      "fy-security-reviewer": "gateway/my-custom-model"
+    }
+  }
+}
+```
+
+- A stage's model applies from the turn that starts the phase, and the line above the prompt names it. It is set for each request: Claude Code's own default model stays as it is.
+- A model you choose with `/model` holds until the next phase starts.
+- A subagent runs on the first model one of these names: the dispatch itself, the agent's entry in `subagent-models`, the stage's entry in `stage-models`, the `default-model` of the `avtc-pi-subagent` section. With none, Claude Code decides. A reviewer dispatched as a fork runs on the session's model.
+
+### Data root
+
+The artifact store behind `.featyard/`, its archive and the kanban data are under one folder. The `FEATYARD_DATA_DIR` environment variable names it; the [README](../README.md#settings-and-data) says which folder is taken without it.
 
 ---
 

@@ -17,10 +17,12 @@
  *   `phase_ready` is answered by featyard;
  * - the phase that follows starts a turn of its own.
  *
- *   node scripts/live-smoke.mjs
+ *   node scripts/live-smoke.mjs [<plugin folder>]
  *
- * Run `npm run claude:link` first. Without a `claude` binary the run is
- * skipped with a warning. Exit code 1 for a failed check.
+ * The folder is `claude/` of this repository when none is given: run
+ * `npm run claude:link` first. Name the folder of an installed plugin to
+ * check an install. Without a `claude` binary the run is skipped with a
+ * warning. Exit code 1 for a failed check.
  */
 
 import { execFileSync } from "node:child_process";
@@ -39,7 +41,7 @@ import {
   turnText,
 } from "./lib/smoke-kit.mjs";
 
-const PLUGIN = resolve(import.meta.dirname, "..", "claude");
+const PLUGIN = resolve(process.argv[2] ?? join(import.meta.dirname, "..", "claude"));
 const READY_TOOL = "mcp__featyard__phase_ready";
 const TOPIC = "SMOKE-TOPIC an importer of CSV files";
 const DESIGN_HEADING = "# Designing a Feature";
@@ -57,7 +59,9 @@ if (version === null) {
   process.exit(0);
 }
 if (!existsSync(join(PLUGIN, "node_modules", "avtc-claude-pi-bridge", "dist", "engine", "main.mjs"))) {
-  console.error("[live-smoke] the plugin is not laid out: run `npm run claude:link`");
+  console.error(
+    `[live-smoke] no engine under ${PLUGIN}: run \`npm run claude:link\`, or install the plugin's packages`,
+  );
   process.exit(1);
 }
 
