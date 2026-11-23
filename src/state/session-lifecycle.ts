@@ -245,6 +245,9 @@ export function createSessionLifecycle(deps: SessionLifecycleDeps): ISessionLife
     trackSessionFile(ctx, slug);
 
     if (!isSubagentSession()) {
+      // The session works on this feature from here on. Its own log says so, so that a reload
+      // or a resume of the session finds the feature without the environment naming it.
+      pi.appendEntry(FEATYARD_STATE_ENTRY_TYPE, handler.getFullState());
       const ws = handler.getWorkflowState();
       if (ws?.currentPhase) {
         await applyModelOverride(pi, ctx, ws.currentPhase, deps.resolveLoopIndex(ws.currentPhase));

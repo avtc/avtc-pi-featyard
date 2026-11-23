@@ -121,6 +121,12 @@ describe("Session resume from last session file", () => {
     // User declined — switchSession should NOT be called
     expect(mockCtx.switchSession).not.toHaveBeenCalled();
 
+    // The session that goes on with the feature logs the feature's state: a later reload or
+    // resume of this session restores the feature from the session's own entries.
+    const logged = fake.appendedEntries as { customType: string; data: { featureState: { featureSlug: string } } }[];
+    expect(logged.map((entry) => entry.customType)).toEqual(["featyard_state"]);
+    expect(logged[0]?.data.featureState.featureSlug).toBe(slug);
+
     delete process.env.PI_FY_FEATURE;
   });
 
