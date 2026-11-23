@@ -159,6 +159,41 @@ function makeGoldenState(cwd: string, phase: GoldenPhase): FeatureState {
   return state;
 }
 
+/** The session surface the template pipeline reads: the active feature and its phase. */
+function sessionFor(featureState: FeatureState): FeatureSession {
+  return {
+    getActiveFeatureState: () => featureState,
+    getActiveFeatureSlug: () => featureState.featureSlug,
+    getWorkflowState: () => featureState.workflow,
+  } as unknown as FeatureSession;
+}
+
+/** What a session's feature has beside its state when a skill is rendered. */
+export interface SkillRenderSession {
+  /** The active feature, as the session holds it. */
+  state: FeatureState;
+  /** The reviewers' empty-loop counts of the feature. */
+  emptyLoops: Record<string, number>;
+  /** Whether an auto-agent drives the session. */
+  isAutoAgent: boolean;
+}
+
+/**
+ * What a skill invocation (`/skill:<name> <args>`) renders to through the real template pipeline
+ * for a session's feature, under the settings and host variables in force.
+ */
+export function renderSkillInvocation(invocation: string, session: SkillRenderSession): string {
+  const getAutoAgentCb = (() => ({ isActive: () => session.isAutoAgent })) as unknown as GetAutoAgentCb;
+  return expandSkillCommand(
+    invocation,
+    sessionFor(session.state),
+    () => session.emptyLoops,
+    session.state,
+    getAutoAgentCb,
+    null,
+  );
+}
+
 /**
  * Render every prompt artifact for one case through the real template pipeline, with `hostEnv`
  * set for the duration (the host integration variables):
@@ -192,14 +227,8 @@ async function renderArtifacts(goldenCase: GoldenCase): Promise<Record<string, s
   }
   const isAutoAgent = goldenCase.settings[AUTO_AGENT_AXIS] === "on";
   const getAutoAgentCb = (() => ({ isActive: () => isAutoAgent })) as unknown as GetAutoAgentCb;
-  const getEmptyLoops = (): Record<string, number> => ({ "fy-security-reviewer": 2, "fy-performance-reviewer": 1 });
-  /** The session surface the template pipeline reads: the active feature and its phase. */
-  const sessionFor = (featureState: FeatureState): FeatureSession =>
-    ({
-      getActiveFeatureState: () => featureState,
-      getActiveFeatureSlug: () => featureState.featureSlug,
-      getWorkflowState: () => featureState.workflow,
-    }) as unknown as FeatureSession;
+  const emptyLoops: Record<string, number> = { "fy-security-reviewer": 2, "fy-performance-reviewer": 1 };
+  const getEmptyLoops = (): Record<string, number> => emptyLoops;
 
   const state = makeGoldenState(cwd, "implement");
   const artifacts: Record<string, string> = {};
@@ -213,14 +242,7 @@ async function renderArtifacts(goldenCase: GoldenCase): Promise<Record<string, s
     for (const skill of skills) {
       put(
         `skill:${skill}@${phase}`,
-        expandSkillCommand(
-          `/skill:${skill} golden-args`,
-          sessionFor(phaseState),
-          getEmptyLoops,
-          phaseState,
-          getAutoAgentCb,
-          null,
-        ),
+        renderSkillInvocation(`/skill:${skill} golden-args`, { state: phaseState, emptyLoops, isAutoAgent }),
       );
     }
   }
