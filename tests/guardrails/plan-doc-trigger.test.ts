@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 avtc <tarasenkov@gmail.com>
 
+import * as path from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { afterEach, describe, expect, test } from "vitest";
 import workflowMonitorExtension, { _resetFeatureState, getActiveFeatureSlug } from "../../src/index.js";
@@ -49,6 +50,25 @@ describe("plan doc creates feature state file", () => {
       ),
     ).toBe(true);
     expect(state?.plan.doc).toBe(".featyard/task-plans/2026-05-10-my-feature-task-plan.md");
+  });
+
+  test("a plan doc named by its absolute path is recorded as the project names it", async () => {
+    const fake = createFakePi();
+    workflowMonitorExtension(fake.api as unknown as ExtensionAPI);
+    const onToolCall = getSingleHandler(fake.handlers, "tool_call") as (event: unknown, ctx: unknown) => void;
+
+    await onToolCall(
+      {
+        toolCallId: "call-1",
+        toolName: "write",
+        input: { path: path.join(process.cwd(), ".featyard", "task-plans", "2026-05-10-named-whole-task-plan.md") },
+      },
+      { hasUI: false, sessionManager: { getBranch: () => [] }, ui: { setWidget: () => {} } },
+    );
+
+    const state = loadFeatureState("2026-05-10-named-whole", null);
+    expect(state?.plan.doc).toBe(".featyard/task-plans/2026-05-10-named-whole-task-plan.md");
+    expect(state?.workflow.planDoc).toBe(".featyard/task-plans/2026-05-10-named-whole-task-plan.md");
   });
 
   test("writing a plan doc sets PI_FY_FEATURE env var", async () => {

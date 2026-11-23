@@ -4,8 +4,9 @@
 /**
  * Pure path-string file classifier for a TDD-disciplined coding-agent workflow.
  *
- * This module answers four questions about a POSIX file path using ONLY string
- * analysis (no filesystem access):
+ * This module answers four questions about a file path using ONLY string
+ * analysis (no filesystem access). A path may use either separator: `/`, as git
+ * lists files, or `\`, as a tool on Windows names them.
  *
  *   1. Is this path a test file?            -> {@link isTestFile}
  *   2. Is this path a source file?          -> {@link isSourceFile}
@@ -169,6 +170,11 @@ function splitName(basename: string): { stem: string; ext: string } {
   return { stem: basename.slice(0, dot), ext: basename.slice(dot).toLowerCase() };
 }
 
+/** `p` with `/` for every separator. */
+function slashed(p: string): string {
+  return p.replace(/\\/g, "/");
+}
+
 /** True for config / dotfile basenames that are never source files. */
 function isConfigOrDotfile(basename: string): boolean {
   if (basename.startsWith(".")) return true; // hidden / dotfile
@@ -213,8 +219,9 @@ function isUnderDotdir(p: string): boolean {
  * The directory and language-specific rules always use the built-in defaults;
  * only the `.test.` / `.spec.` segment rule honors a runtime override.
  */
-export function isTestFile(p: string): boolean {
-  if (!p) return false;
+export function isTestFile(filePath: string): boolean {
+  if (!filePath) return false;
+  const p = slashed(filePath);
 
   // Directory rule (any extension).
   const segments = p.split("/");
@@ -255,8 +262,9 @@ export function isTestFile(p: string): boolean {
  * Returns true when `p` has a recognized source extension (honors the active
  * override) AND is not a test file AND is not a config / dotfile.
  */
-export function isSourceFile(p: string): boolean {
-  if (!p) return false;
+export function isSourceFile(filePath: string): boolean {
+  if (!filePath) return false;
+  const p = slashed(filePath);
   if (isUnderDotdir(p)) return false; // tooling / scratch / config dir (e.g. .featyard/, .git/, .vscode/)
   const base = pathPosix.basename(p);
   if (!base || isConfigOrDotfile(base)) return false;
@@ -321,8 +329,9 @@ function stripTestMarker(stem: string): string {
  * (`value-picker.test.ts`, `value-picker_test.go`, `test_utils.py`,
  * `FooTest.java` all reduce to the subject name).
  */
-export function baseStem(p: string): string {
-  if (!p) return "";
+export function baseStem(filePath: string): string {
+  if (!filePath) return "";
+  const p = slashed(filePath);
   const base = pathPosix.basename(p);
   if (!base) return "";
   const { stem } = splitName(base);

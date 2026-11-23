@@ -54,6 +54,30 @@ describe("design doc creates feature state file", () => {
     expect(state?.workflow.designDoc).toBe("docs/featyard/designs/2026-05-08-test-feature-design.md");
   });
 
+  test("a design doc named by its absolute path is recorded as the project names it", async () => {
+    const fake = createFakePi();
+    workflowMonitorExtension(fake.api as unknown as ExtensionAPI);
+    const onToolCall = getSingleHandler(fake.handlers, "tool_call");
+
+    await onToolCall(
+      {
+        type: "tool_call",
+        toolCallId: "call-1",
+        toolName: "write",
+        input: { path: path.join(process.cwd(), ".featyard", "designs", "2026-05-08-named-whole-design.md") },
+      } as unknown as ExtensionEvent,
+      {
+        hasUI: false,
+        sessionManager: { getBranch: () => [] },
+        ui: { setWidget: () => {} },
+      } as unknown as ExtensionContext,
+    );
+
+    const state = loadFeatureState("2026-05-08-named-whole", null);
+    expect(state?.workflow.designDoc).toBe(".featyard/designs/2026-05-08-named-whole-design.md");
+    expect(state?.design.doc).toBe(".featyard/designs/2026-05-08-named-whole-design.md");
+  });
+
   test("writing a design doc sets PI_FY_FEATURE env var", async () => {
     const fake = createFakePi();
     workflowMonitorExtension(fake.api as unknown as ExtensionAPI);

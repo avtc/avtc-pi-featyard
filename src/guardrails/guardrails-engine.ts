@@ -444,9 +444,11 @@ export function createGuardrails(deps: GuardrailsDeps): IGuardrails {
       );
     }
 
-    const relativeForTracker =
+    // A design or plan doc is recorded as the project names it: from the project's root, with
+    // `/`, however the tool named the file (an absolute path, Windows separators).
+    const docPath =
       isDesignWrite || isTaskPlanWrite ? path.relative(process.cwd(), resolved).replace(/\\/g, "/") : filePath;
-    changed = handler.recordDoc(relativeForTracker) || changed;
+    changed = handler.recordDoc(docPath) || changed;
 
     // Design / plan doc write detection — shared activation flow (both doc
     // types register a kanban feature: design doc -> "design" lane,
@@ -456,7 +458,7 @@ export function createGuardrails(deps: GuardrailsDeps): IGuardrails {
       changed =
         (await activateFromDocWrite(ctx, handler, activationDeps, {
           slug: designSlug,
-          filePath,
+          filePath: docPath,
           artifactType: "design",
           kanbanLane: "design",
           docSlot: {
@@ -475,7 +477,7 @@ export function createGuardrails(deps: GuardrailsDeps): IGuardrails {
       changed =
         (await activateFromDocWrite(ctx, handler, activationDeps, {
           slug: planSlug,
-          filePath,
+          filePath: docPath,
           artifactType: "plan",
           kanbanLane: "in-progress",
           docSlot: {

@@ -228,6 +228,38 @@ describe("changeSetCoversSource", () => {
   });
 });
 
+describe("paths with Windows separators", () => {
+  test("a source in a folder has its own name for a stem", () => {
+    expect(baseStem("src\\ui\\value-picker.ts")).toBe("value-picker");
+    expect(baseStem("C:\\work\\repo\\src\\reader.ts")).toBe("reader");
+    expect(baseStem("src\\reader.test.ts")).toBe("reader");
+  });
+
+  test("a test is a test by its folder and by its name", () => {
+    expect(isTestFile("tests\\reader.ts")).toBe(true);
+    expect(isTestFile("src\\__tests__\\reader.ts")).toBe(true);
+    expect(isTestFile("src\\reader.test.ts")).toBe(true);
+    expect(isTestFile("src\\reader.ts")).toBe(false);
+  });
+
+  test("a source is a source, and a file of a dot folder or a config file is none", () => {
+    expect(isSourceFile("src\\reader.ts")).toBe(true);
+    expect(isSourceFile("C:\\work\\repo\\src\\reader.ts")).toBe(true);
+    expect(isSourceFile("src\\reader.test.ts")).toBe(false);
+    expect(isSourceFile(".featyard\\research\\probe.ts")).toBe(false);
+    expect(isSourceFile("tools\\.eslintrc.js")).toBe(false);
+    expect(isSourceFile("web\\vite.config.ts")).toBe(false);
+  });
+
+  test("a test git lists covers the source the tool names", () => {
+    expect(changeSetCoversSource("src\\reader.ts", ["src/reader.ts", "src/reader.test.ts"])).toBe(true);
+    expect(changeSetCoversSource("C:\\work\\repo\\src\\ui\\value-picker.ts", ["tests/value-picker.test.ts"])).toBe(
+      true,
+    );
+    expect(changeSetCoversSource("src\\reader.ts", ["src/reader.ts", "tests/writer.test.ts"])).toBe(false);
+  });
+});
+
 describe("isTestFile expanded extensions", () => {
   test("matches.test.dart files", () => {
     expect(isTestFile("lib/main.test.dart")).toBe(true);
