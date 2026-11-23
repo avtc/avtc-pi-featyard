@@ -95,6 +95,7 @@ describe("a conversation the person clears", () => {
     expect(host.children).toHaveLength(1);
     expect(host.availability().kind).toBe("ready");
     // The new conversation's journal names the feature from the start: an engine started again finds it there.
+    await host.until("the journal's entry", () => phaseKept(session, cleared) !== NO_PHASE);
     expect(phaseKept(session, cleared)).toBe("design");
     await restartEngine(host);
     expect(await bandWhen(session, IN_REVIEW)).toEqual(IN_REVIEW);

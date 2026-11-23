@@ -30,6 +30,7 @@ import {
   bandWhen,
   closeSessions,
   commitRepo,
+  leftAlone,
   type PlayedSession,
   picking,
   startWith,
@@ -178,16 +179,6 @@ function noting(host: FakeHost, note: string, option: string): void {
     isTyped = true;
     return note;
   };
-}
-
-/** Nobody answers the questions from now on. Returns what answers the last one after all. */
-function leftAlone(host: FakeHost): (option: string) => void {
-  let answerLast: (option: string) => void = () => undefined;
-  host.answers.ask = () =>
-    new Promise<string>((resolve) => {
-      answerLast = resolve;
-    });
-  return (option) => answerLast(option);
 }
 
 describe("the files of the plugin's store", () => {

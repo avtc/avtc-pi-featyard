@@ -293,10 +293,15 @@ const BAND_POLL_MS = 25;
  * The band once it is drawn as `lines`. What a session shows comes a moment after the session
  * started or was replaced; when `lines` do not come in time, the answer is what is drawn instead.
  */
-export async function bandWhen(session: PlayedSession, lines: string[]): Promise<string[]> {
+export function bandWhen(session: PlayedSession, lines: string[]): Promise<string[]> {
+  return bandAtWhen(session, COLUMNS, lines);
+}
+
+/** `bandWhen` for a band the host draws `columns` wide. */
+export async function bandAtWhen(session: PlayedSession, columns: number, lines: string[]): Promise<string[]> {
   const deadline = Date.now() + BAND_WAIT_MS;
   for (;;) {
-    const band = await bandOf(session);
+    const band = await session.host.band(columns);
     if (isDeepStrictEqual(band, lines) || Date.now() >= deadline) return band;
     await new Promise((resolve) => setTimeout(resolve, BAND_POLL_MS));
   }
@@ -309,6 +314,19 @@ export async function bandWhen(session: PlayedSession, lines: string[]): Promise
 export function picking(host: FakeHost, labels: string[]): void {
   host.answers.ask = async (_question, options) =>
     options.find((option) => labels.includes(option)) ?? options[0] ?? "";
+}
+
+/**
+ * From now on the person leaves every question unanswered. The answer gives the last
+ * question asked the option the person picks after all.
+ */
+export function leftAlone(host: FakeHost): (option: string) => void {
+  let answerLast: (option: string) => void = () => undefined;
+  host.answers.ask = () =>
+    new Promise<string>((resolve) => {
+      answerLast = resolve;
+    });
+  return (option) => answerLast(option);
 }
 
 /** The variables a host sets for featyard, and pi does not. */
