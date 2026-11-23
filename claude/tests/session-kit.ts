@@ -252,11 +252,22 @@ export interface JournalEntry {
   data: unknown;
 }
 
-/** What the extensions appended to the session `sessionId`, oldest first; nothing for a session without a journal. */
+/**
+ * What the extensions appended to the session `sessionId`, oldest first;
+ * nothing for a session without a journal, and nothing while the engine
+ * holds the file (Windows refuses a read of a file that is being copied).
+ */
 export function journalOf(session: PlayedSession, sessionId: string): JournalEntry[] {
   const file = journalFile(session, sessionId);
   if (!fs.existsSync(file)) return [];
-  const lines = fs.readFileSync(file, "utf8").split("\n");
+  let text: string;
+  try {
+    text = fs.readFileSync(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EBUSY") return [];
+    throw error;
+  }
+  const lines = text.split("\n");
   return lines
     .filter((line) => line !== "")
     .map((line) => {
