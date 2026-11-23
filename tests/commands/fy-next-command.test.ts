@@ -4,7 +4,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import workflowMonitorExtension from "../../src/index.js";
 import { setSetting, setTestSettings } from "../helpers/settings-test-helpers.js";
 import {
@@ -34,6 +34,7 @@ function makeCtx(overrides: Record<string, unknown> = {}) {
   const notifications: [string, string][] = [];
   const ctx: ExtensionContext & { notifications: [string, string][] } = {
     hasUI: true,
+    isIdle: () => false,
     sessionManager: { getSessionFile: () => "/tmp/session.jsonl" } as unknown as ExtensionContext["sessionManager"],
     ui: {
       setEditorText: () => {},
@@ -300,6 +301,78 @@ describe("fy:next (rewritten)", () => {
     const workflow = state?.workflow as { currentPhase: string; phases?: { uat?: string } };
     expect(workflow.currentPhase).toBe("finish");
     expect(workflow.phases?.uat).toBe("pending"); // not yet activated — cast for legacy test
+  });
+
+  /** A feature in review whose next phase is finish (UAT is off). */
+  function writeFeatureInReview(slug: string): void {
+    setSetting("uatMode", "off");
+    writeFeatureStateFile(slug, {
+      workflow: {
+        phases: {
+          design: "done",
+          plan: "done",
+          implement: "done",
+          verify: "done",
+          review: "in-progress",
+          uat: "pending",
+          finish: "pending",
+        },
+        currentPhase: "review",
+        artifacts: {
+          design: `docs/featyard/designs/${slug}-design.md`,
+          plan: `.featyard/task-plans/${slug}-task-plan.md`,
+          implement: null,
+          verify: null,
+          review: null,
+          uat: null,
+          finish: null,
+        },
+      },
+    });
+  }
+
+  /** Run /fy:next and let the time of a deferred delivery pass, with no agent run ending. */
+  async function nextThenWait(
+    workflowNext: (args: string, ctx: ExtensionContext) => Promise<void>,
+    ctx: ExtensionContext,
+  ) {
+    vi.useFakeTimers();
+    try {
+      await workflowNext("", ctx);
+      vi.advanceTimersByTime(1000);
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  test("delivers the finish skill on its own when no agent run is active", async () => {
+    const { fake, workflowNext } = setup();
+    const { ctx } = makeCtx({ isIdle: () => true });
+    writeFeatureInReview("2026-05-10-test-feature");
+    await fireAllHandlers(fake.handlers, "session_start", { reason: "reload" }, ctx);
+
+    await nextThenWait(workflowNext, ctx);
+
+    expect(fake.sentMessages.filter((m) => m.message.includes('name="fy-finish"'))).toHaveLength(1);
+
+    // The run the skill starts ends: nothing is left to deliver a second time.
+    await fireAllHandlers(fake.handlers, "agent_end", {}, ctx);
+    await settleAndDrainPostTurnFollowUp(fake.handlers);
+    expect(fake.sentMessages.filter((m) => m.message.includes('name="fy-finish"'))).toHaveLength(1);
+  });
+
+  test("leaves the finish skill to the end of the agent run that is active", async () => {
+    const { fake, workflowNext } = setup();
+    const { ctx } = makeCtx({ isIdle: () => false });
+    writeFeatureInReview("2026-05-10-test-feature");
+    await fireAllHandlers(fake.handlers, "session_start", { reason: "reload" }, ctx);
+
+    await nextThenWait(workflowNext, ctx);
+    expect(fake.sentMessages.filter((m) => m.message.includes('name="fy-finish"'))).toHaveLength(0);
+
+    await fireAllHandlers(fake.handlers, "agent_end", {}, ctx);
+    await settleAndDrainPostTurnFollowUp(fake.handlers);
+    expect(fake.sentMessages.filter((m) => m.message.includes('name="fy-finish"'))).toHaveLength(1);
   });
 
   test("fy:next review→UAT handoff merges the worth-notes pointer when notes exist", async () => {

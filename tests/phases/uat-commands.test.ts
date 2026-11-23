@@ -22,6 +22,7 @@ import {
 
 const mockCtx = {
   hasUI: true,
+  isIdle: () => false,
   sessionManager: { getBranch: () => [], getSessionFile: () => "/tmp/session.jsonl" },
   ui: { setWidget: () => {}, notify: vi.fn() },
 };

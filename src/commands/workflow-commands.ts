@@ -42,6 +42,7 @@ import {
   syncAndSaveFeatureState,
 } from "../state/feature-state.js";
 import { lastHostSessionFile } from "../state/host-session-files.js";
+import { schedulePostTurnDrain } from "../state/post-turn-dispatch.js";
 import { persistState } from "../state/state-persistence.js";
 import { worthNotesPointerFor } from "../state/worth-notes.js";
 import { NO_FEATURE_STATE, updateWidget } from "../ui/featyard-widget.js";
@@ -266,6 +267,9 @@ export function registerWorkflowCommands(deps: WorkflowCommandDeps): void {
       if (ctx.hasUI) ctx.ui.notify(`✓ ${currentPhase} completed. Advancing to ${route.phase}...`, "info");
       if (slug) {
         await executeStageTransition(ctx, route, slug, deps);
+        // A transition to finish stages its skill for the end of the agent run. A command
+        // typed while pi is idle has no run to end, so the staged skill is delivered from here.
+        if (ctx.isIdle()) schedulePostTurnDrain(pi);
       } else {
         await advanceToPhaseWithSideEffects(
           handler,

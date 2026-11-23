@@ -118,6 +118,7 @@ describe("fy:next with per-feature state", () => {
     let newSessionCalls = 0;
     const mockCtx = {
       hasUI: true,
+      isIdle: () => false,
       sessionManager: {
         getBranch: () => [],
         getSessionFile: () => "/path/to/session.json",
