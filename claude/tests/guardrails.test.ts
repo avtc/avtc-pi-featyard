@@ -21,6 +21,10 @@ import {
   type FakeHost,
   type FakeTurn,
   type HostToolAnswer,
+  NOTE_FIELD,
+  optionButton,
+  QUESTION_PANE,
+  rowsOf,
   shellBackgrounded,
   shellRan,
   spawnOf,
@@ -71,6 +75,9 @@ const PUBLISH_QUESTION = { question: `Confirm publish (git push / gh pr create)?
 const AGAIN = ["Yes, continue", "Yes, allow all for this session", "No, stop"];
 
 const QUARTER_HOUR_MS = 900_000;
+/** A terminal wide enough for the host to draw a pane nobody asked for. */
+const WIDE = 160;
+const PANE_KEYS = "↑↓ navigate · Enter confirm · Tab to edit Note · Esc cancel";
 
 /** What the parallel-work guardrail says of each kind of command it guards. */
 const TO_OTHERS = " — disruptive to parallel agents";
@@ -668,6 +675,50 @@ describe("the parallel-work guardrail", () => {
     },
     120_000,
   );
+
+  it("asks in a pane of its own on a wide terminal, and takes the pane away with the time", async () => {
+    const session = await startWith({ columns: WIDE }, (opened) => {
+      commitRepo(opened);
+      writeSettings(opened, FEATYARD, DEFAULTS);
+      writeSettings(opened, GUARDRAIL, { parallelWorkGuardrail: "ask-block-15m" });
+    });
+    const { host } = session;
+    const paneAsked = (count: number): Promise<void> =>
+      host.until(
+        "the question's pane",
+        () => host.focuses.filter((focus) => focus.id === QUESTION_PANE).length === count,
+      );
+    const turn = await host.turn(MAIN_LOOP);
+
+    // The pane counts the time down; the note is typed in its field, and comes beside what ran.
+    const first = shell(turn, "Bash", "git stash");
+    await paneAsked(1);
+    const rows = rowsOf(await host.drawPane(QUESTION_PANE, WIDE));
+    expect(rows[0]).toBe(`${STASH}: git stash. Allow?`);
+    expect(rows[1]).toMatch(/^⏳ Auto-resolves to "Block once" in 1[45]:\d\d$/);
+    expect(rows.slice(2)).toEqual(["Note: (Tab to edit)", " ", "[Allow once]", "[Block once]", PANE_KEYS]);
+    await host.enter(QUESTION_PANE, NOTE_FIELD, "only this once");
+    await paneAsked(2);
+    expect(rowsOf(await host.drawPane(QUESTION_PANE, WIDE))[2]).toBe("Note: only this once");
+    await host.press(QUESTION_PANE, optionButton(0));
+    expect(await first).toEqual({ ...RAN, context: ["[User note: only this once]\n"] });
+
+    // Nobody answers: the pane is gone when the time passed, and the command is blocked.
+    const second = shell(turn, "Bash", "git stash");
+    await paneAsked(3);
+    host.elapse(QUARTER_HOUR_MS);
+    expect(await second).toEqual({ deny: STASH });
+    await host.until("the pane gone", () => !host.panes.has(QUESTION_PANE));
+
+    // The person closes the pane with Escape: the command is blocked as well.
+    const third = shell(turn, "Bash", "git stash");
+    await paneAsked(4);
+    expect(await host.closePane(QUESTION_PANE)).toBeNull();
+    expect(await third).toEqual({ deny: STASH });
+    // The host's own question is never asked.
+    expect(host.asks).toEqual([]);
+    await turn.end("Done.", "answer");
+  }, 120_000);
 
   it("goes on guarding in a conversation the person cleared", async () => {
     const session = await guarded(DEFAULTS, { parallelWorkGuardrail: "block" });
