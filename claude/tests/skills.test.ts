@@ -12,30 +12,14 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { type FakeHost, TYPED } from "avtc-claude-pi-bridge/testing";
+import { TYPED } from "avtc-claude-pi-bridge/testing";
 import { afterEach, describe, expect, it } from "vitest";
-import { renderSkillInvocation } from "../../tests/helpers/golden-matrix.js";
-import { setTestSettings } from "../../tests/helpers/settings-test-helpers.js";
-import {
-  bandOf,
-  closeSessions,
-  PLUGIN,
-  type PlayedSession,
-  startSession,
-  stateFileOf,
-  stateOf,
-} from "./session-kit.js";
-
-const SKILLS = fs.readdirSync(path.join(PLUGIN, "skills")).sort();
+import { DUAL, expectedSkill, FRESH, NO_ARGS, SKILLS } from "./render-kit.js";
+import { bandOf, closeSessions, startSession, stateFileOf, stateOf } from "./session-kit.js";
 
 const SLUG = "2026-01-05-skills-suite";
 const DESIGN_DOC = `.featyard/designs/${SLUG}-design.md`;
 const PLAN_DOC = `.featyard/task-plans/${SLUG}-task-plan.md`;
-const NO_ARGS = "";
-
-/** How reviewers are dispatched under the default settings: fresh and as a fork in design and plan, fresh after. */
-const DUAL = "new+fork";
-const FRESH = "new";
 
 /**
  * One feature's way through the nine skills: each with what the person passes
@@ -54,62 +38,6 @@ const FLIGHT: [string, string, string][] = [
   ["fy-finish", NO_ARGS, FRESH],
 ];
 
-/** The variables the engine's process renders under, for a render in this process. */
-function engineEnv(session: PlayedSession, forkMode: string): Record<string, string> {
-  return {
-    PI_FY_HOST: "claude",
-    PI_FY_DATA_DIR: session.dataDir,
-    PI_FY_HOME: session.home,
-    PI_SUBAGENT_FORK_MODE: forkMode,
-  };
-}
-
-/**
- * What the golden render's pipeline makes of the skill for the state the
- * engine wrote: in the session's repository, under the engine's variables and
- * the default settings.
- */
-function rendered(session: PlayedSession, skill: string, args: string, forkMode: string): string {
-  const state = stateOf(session, SLUG);
-  if (state === null) throw new Error(`the engine wrote no state of ${SLUG}`);
-  const invocation = args === NO_ARGS ? `/skill:${skill}` : `/skill:${skill} ${args}`;
-  const env = engineEnv(session, forkMode);
-  const savedEnv = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
-  const savedCwd = process.cwd();
-  Object.assign(process.env, env);
-  process.chdir(session.repo);
-  try {
-    setTestSettings(null);
-    return renderSkillInvocation(invocation, { state, emptyLoops: {}, isAutoAgent: false });
-  } finally {
-    process.chdir(savedCwd);
-    for (const [key, value] of Object.entries(savedEnv)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
-  }
-}
-
-/**
- * `text` with the names the host knows the plugin's things by: `/skill:<name>`
- * is `/featyard:<name>`, a command's colon is a hyphen, and a tool is
- * `mcp__featyard__<tool>` where it stands in backticks or is called.
- */
-function inHostNames(text: string, host: FakeHost): string {
-  const commands = new Set(host.commands.map((command) => command.name));
-  let out = text.replace(/(?<![\w/\\.~-])\/skill:([\w-]+)/g, (found: string, name: string) =>
-    SKILLS.includes(name) ? `/featyard:${name}` : found,
-  );
-  out = out.replace(/(?<![\w/\\.~-])\/([\w-]+):([\w-]+)(?!:\w)/g, (found: string, group: string, name: string) =>
-    commands.has(`${group}-${name}`) ? `/${group}-${name}` : found,
-  );
-  for (const tool of host.tools) {
-    out = out.replaceAll(`\`${tool.name}\``, `\`mcp__featyard__${tool.name}\``);
-    out = out.replace(new RegExp(`(?<![\\w.-])${tool.name}\\(`, "g"), `mcp__featyard__${tool.name}(`);
-  }
-  return out;
-}
-
 describe("a skill the person runs", () => {
   afterEach(closeSessions);
 
@@ -117,7 +45,7 @@ describe("a skill the person runs", () => {
     const session = await startSession({});
     for (const [skill, args, forkMode] of FLIGHT) {
       const answer = await session.host.skill(skill, args);
-      const expected = inHostNames(rendered(session, skill, args, forkMode), session.host);
+      const expected = expectedSkill(session, SLUG, skill, args, forkMode);
       expect(answer, skill).toBe(expected);
 
       // What holds for every state: pi's block of the skill, then the arguments, and nothing of pi's names.
