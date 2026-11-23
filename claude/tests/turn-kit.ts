@@ -7,7 +7,7 @@
  * a turn.
  */
 
-import type { FakeHost, FakeTurn, HostToolAnswer } from "avtc-claude-pi-bridge/testing";
+import { type FakeHost, type FakeTurn, type HostToolAnswer, shellRan } from "avtc-claude-pi-bridge/testing";
 import type { FeatureState } from "../../src/state/feature-state.js";
 import { DRAIN_DELAY_MS } from "../../src/state/post-turn-dispatch.js";
 import { type PlayedSession, stateOf } from "./session-kit.js";
@@ -71,6 +71,46 @@ export async function signalTurn(host: FakeHost, input: Record<string, unknown>)
 export async function flyToImplement(host: FakeHost, designDoc: string): Promise<void> {
   await host.skill("fy-design", designDoc);
   for (const signal of [NO_INPUT, CLEAN_REVIEW, NO_INPUT, CLEAN_REVIEW]) await signalTurn(host, signal);
+}
+
+/** A task's gate that found nothing to fix. */
+const CLEAN_GATE = { verifierIssuesFixed: 0, reviewerIssuesFixed: 0 };
+
+/** A test run that passed, as the shell tells it. */
+const TESTS_PASSED = shellRan(0, "Tests  12 passed (12)");
+
+/**
+ * The implementation's only task, `task`, is started, gated once and done: the
+ * feature goes on to verify. Resolves once the plugin entered the verify skill.
+ */
+export async function flyThroughTasks(host: FakeHost, task: string): Promise<void> {
+  const turn = await host.turn(MAIN_LOOP);
+  await advance(turn, { taskToActivate: task });
+  await advance(turn, { taskToActivate: null });
+  await advance(turn, { ...CLEAN_GATE, taskToActivate: null });
+  await turn.end("Done.", "answer");
+  await host.nextSubmitted();
+}
+
+/**
+ * The feature of `designDoc` goes from its design to finish: one task, a test
+ * run that passes, a review that finds nothing, and the person's `/fy-next`
+ * after the hand-over. Resolves once the plugin entered the finish skill.
+ */
+export async function flyToFinish(host: FakeHost, designDoc: string, task: string): Promise<void> {
+  await flyToImplement(host, designDoc);
+  await flyThroughTasks(host, task);
+  let turn = await host.turn(MAIN_LOOP);
+  await turn.call("Bash", { command: "npm test" }, TESTS_PASSED);
+  await ready(turn, NO_INPUT);
+  await turn.end("Done.", "answer");
+  await host.nextSubmitted();
+  turn = await host.turn(MAIN_LOOP);
+  await ready(turn, CLEAN_REVIEW);
+  await turn.end("Done.", "answer");
+  await settle();
+  await host.command("fy-next", "");
+  await host.nextSubmitted();
 }
 
 /** The state the engine wrote of the feature `slug`. */
