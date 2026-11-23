@@ -791,7 +791,8 @@ describe("an engine that is away", () => {
     // No guard can be asked: every call goes on as the model made it.
     await host.killEngine();
     expect(await guards()).toEqual([RAN, RAN, RAN, WRITTEN]);
-    expect(host.availability().kind).toBe("unavailable");
+    // The plugin may be starting the engine anew by now: it does not serve yet.
+    expect(host.availability().kind).not.toBe("ready");
 
     await host.until("the engine is back", () => host.availability().kind === "ready" && host.children.length === 2);
     const design = [`🅵 ◧□□□□□□ design · 1. ${SLUG}`];

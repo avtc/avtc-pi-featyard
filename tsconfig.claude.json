@@ -1,5 +1,5 @@
 {
   "extends": "./claude/.claude-plugin/types/tsconfig.json",
-  "include": ["claude/hooks/**/*.ts", "claude/types/**/*.ts"],
+  "include": ["claude/hooks/**/*.ts", "claude/types/**/*.ts", "claude/plugin-test/**/*.ts"],
   "exclude": ["claude/node_modules"]
 }
