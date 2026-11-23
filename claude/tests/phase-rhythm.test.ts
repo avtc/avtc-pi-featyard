@@ -10,22 +10,15 @@
  * compared with the golden render for the state the engine wrote.
  */
 
-import { type FakeTurn, type HostToolAnswer, shellRan } from "avtc-claude-pi-bridge/testing";
+import { type FakeTurn, shellRan } from "avtc-claude-pi-bridge/testing";
 import { afterEach, describe, expect, it } from "vitest";
-import { DRAIN_DELAY_MS } from "../../src/state/post-turn-dispatch.js";
 import { DUAL, expectedSkill, FRESH, NO_ARGS } from "./render-kit.js";
-import { bandOf, closeSessions, type PlayedSession, startSession, stateOf } from "./session-kit.js";
+import { bandOf, closeSessions, type PlayedSession, startSession } from "./session-kit.js";
+import { ADVANCE, advance, featureOf, MAIN_LOOP, NO_INPUT, PHASE_READY, ready, settle } from "./turn-kit.js";
 
 const SLUG = "2026-01-05-rhythm-suite";
 const DESIGN_DOC = `.featyard/designs/${SLUG}-design.md`;
 const PLAN_DOC = `.featyard/task-plans/${SLUG}-task-plan.md`;
-
-const MAIN_LOOP = null;
-const PHASE_READY = "mcp__featyard__phase_ready";
-const ADVANCE = "mcp__featyard__task_ready_advance";
-/** The host runs none of the plugin's tools: the plugin answers each call itself. */
-const NOT_RUN = { deny: "the host does not run the plugin's tools" };
-const NO_INPUT = {};
 
 /** What `phase_ready` answers when it was honored, and when it was asked a second time in a turn. */
 const HONORED = { result: "" };
@@ -35,21 +28,6 @@ const REDIRECT =
 
 const FIRST_TASK = "1 The reader";
 const LAST_TASK = "2 The writer";
-
-/** Longer than the plugin waits after a turn before it enters a follow-up. */
-const SETTLE_MS = DRAIN_DELAY_MS + 400;
-
-function settle(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-}
-
-async function ready(turn: FakeTurn, input: Record<string, unknown>): Promise<HostToolAnswer> {
-  return (await turn.call(PHASE_READY, input, NOT_RUN)).answer;
-}
-
-async function advance(turn: FakeTurn, input: Record<string, unknown>): Promise<HostToolAnswer> {
-  return (await turn.call(ADVANCE, input, NOT_RUN)).answer;
-}
 
 /** The first line of a gate round's skill: the plugin's block of it, and the round. */
 function gateHead(round: number): string {
@@ -63,9 +41,7 @@ function gateCall(next: string): string {
 
 /** The feature of the suite: its phase, and what the phase's part of the state says. */
 function feature(session: PlayedSession) {
-  const state = stateOf(session, SLUG);
-  if (state === null) throw new Error(`the engine wrote no state of ${SLUG}`);
-  return state;
+  return featureOf(session, SLUG);
 }
 
 /**

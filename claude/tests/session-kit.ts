@@ -58,6 +58,15 @@ export function openSession(overrides: Partial<FakeHostSetup>): PlayedSession {
   return { host, repo, configDir, dataDir, home };
 }
 
+/**
+ * The person's settings of the hosted extension `extension` (`avtc-pi-featyard`,
+ * `avtc-pi-todo`), for every project. Written before the session starts: the
+ * engine reads them when it loads the extension.
+ */
+export function writeSettings(session: PlayedSession, extension: string, values: Record<string, string>): void {
+  fs.writeFileSync(path.join(session.configDir, `${extension}-settings.json`), JSON.stringify(values));
+}
+
 /** A session the host has started. */
 export async function startSession(overrides: Partial<FakeHostSetup>): Promise<PlayedSession> {
   const session = openSession(overrides);
