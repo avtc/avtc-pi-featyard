@@ -49,7 +49,7 @@ const ITEMS = [
 const LISTED = { result: "✅ 1 Read the file\n▶ 2 Write the file" };
 
 /** The band of a feature whose first task is in work, with the first todo item done. */
-const MID_TASK = [`🅵 ■■◧□□□□ implement · ${SLUG} ▶ ${FIRST_TASK}`, "TODO: 1/2 ▶ 2: Write the file"];
+const MID_TASK = [`🅵 ■■◧□□□□ implement · 1. ${SLUG} ▶ ${FIRST_TASK}`, "TODO: 1/2 ▶ 2: Write the file"];
 
 const GATE_RESULT = "End your turn, wait for instructions.";
 const UNAVAILABLE = "⚠ featyard unavailable — the engine stopped: it exited with code null";
@@ -140,7 +140,7 @@ describe("a conversation the person takes up again in a new process", () => {
 
     // The person takes the feature up by its plan: it is where it was. The todo list was the other conversation's.
     await host.skill("fy-implement", PLAN_DOC);
-    const taken = [`🅵 ■■◧□□□□ implement · ${SLUG} ▶ ${FIRST_TASK}`];
+    const taken = [`🅵 ■■◧□□□□ implement · 1. ${SLUG} ▶ ${FIRST_TASK}`];
     expect(await bandWhen(other, taken)).toEqual(taken);
     expect(featureOf(other, SLUG).implement).toEqual(before.implement);
   }, 120_000);
@@ -199,7 +199,7 @@ describe("an engine that dies in the middle of the work", () => {
     await advance(turn, { ...CLEAN, taskToActivate: null });
     await turn.end("Done.", "answer");
     await host.nextSubmitted();
-    const verify = [`🅵 ■■■◧□□□ verify · ${SLUG}`];
+    const verify = [`🅵 ■■■◧□□□ verify · 1. ${SLUG}`];
     expect(await bandWhen(session, verify)).toEqual(verify);
 
     turn = await host.turn(MAIN_LOOP);

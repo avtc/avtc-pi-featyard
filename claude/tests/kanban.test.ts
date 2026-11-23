@@ -207,6 +207,23 @@ describe("a card", () => {
     expect(host.completions).toEqual([]);
   });
 
+  it("of a feature a person starts from its plan is made in progress, named by the feature's slug", async () => {
+    const session = await startSession({});
+    const { host } = session;
+    const board = await openBoard(session);
+
+    await host.skill("fy-implement", ".featyard/task-plans/2026-01-06-sorted-mail-task-plan.md");
+
+    expect(await board.card("2026-01-06-sorted-mail")).toMatchObject({
+      lane: "in-progress",
+      title: "Sorted Mail",
+      description: null,
+      design_doc: null,
+      locked_by_session: "session:2026-01-06-sorted-mail",
+    });
+    expect(host.completions).toEqual([]);
+  });
+
   it("of a feature whose document is there is named by the host's model", async () => {
     const session = await startSession({});
     const { host } = session;

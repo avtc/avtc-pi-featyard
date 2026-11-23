@@ -58,7 +58,7 @@ describe("onPhaseChange captures baseCommitSha on execute phase entry", () => {
 
     // Trigger execute phase via input gating
     const onInput = getSingleHandler(fake.handlers, "input");
-    onInput(
+    await onInput(
       {
         text: "/skill:fy-implement .featyard/task-plans/2026-05-10-my-feature-task-plan.md",
       } as unknown as ExtensionEvent,
@@ -86,7 +86,7 @@ describe("onPhaseChange captures baseCommitSha on execute phase entry", () => {
     );
 
     const onInput = getSingleHandler(fake.handlers, "input");
-    onInput(
+    await onInput(
       {
         text: "/skill:fy-implement .featyard/task-plans/2026-05-10-my-feature-task-plan.md",
       } as unknown as ExtensionEvent,
@@ -101,7 +101,7 @@ describe("onPhaseChange captures baseCommitSha on execute phase entry", () => {
     setGitRunner(fakeRunner("aaaa111122223333444455556666777788889999", "main"));
 
     // Trigger execute phase again (e.g., session reload)
-    onInput(
+    await onInput(
       {
         text: "/skill:fy-implement .featyard/task-plans/2026-05-10-my-feature-task-plan.md",
       } as unknown as ExtensionEvent,

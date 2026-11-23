@@ -114,7 +114,7 @@ describe("a compaction the plugin asks for at a boundary", () => {
     // The host's two signals of the compaction made one follow-up, and the turn's end drained none.
     await settle();
     expect(host.submits).toHaveLength(1);
-    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · ${SLUG} ▶ ${FIRST_TASK}`]);
+    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · 1. ${SLUG} ▶ ${FIRST_TASK}`]);
 
     // The gate reaches the model in its turn and compacts nothing; the advance to the next task does.
     turn = await host.turn(MAIN_LOOP);
@@ -203,7 +203,7 @@ describe("a compaction the plugin asks for at a boundary", () => {
       "✅ 1",
       "In progress: ▶ 2: Write the file\nSerialize and flush.",
     ]);
-    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · ${SLUG}`, "TODO: 1/2 ▶ 2: Write the file"]);
+    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · 1. ${SLUG}`, "TODO: 1/2 ▶ 2: Write the file"]);
     await settle();
     expect(host.submits).toHaveLength(1);
   }, 60_000);

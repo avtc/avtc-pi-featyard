@@ -96,7 +96,7 @@ describe("a skill the person runs", () => {
     const state = stateOf(session, SLUG);
     expect(state?.featureSlug).toBe(SLUG);
     expect(state?.workflow).toEqual({ currentPhase: "implement", designDoc: null, planDoc: PLAN_DOC });
-    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · ${SLUG}`]);
+    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · 1. ${SLUG}`]);
     expect(answer).toContain(`**Plan doc:** \`${PLAN_DOC}\``);
   });
 

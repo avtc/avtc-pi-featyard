@@ -6,7 +6,7 @@
  * design-doc write, plan-doc write, or skill invocation.
  *
  * Three entry points share a common bootstrap skeleton (load-or-create +
- * optional kanban-link + activate + track + setPhase):
+ * kanban-link + activate + track + setPhase):
  *  - {@link activateFromDocWrite}   — design/plan doc WRITE (tool_call path)
  *  - {@link activateFromPlanSkill}  — fy-implement skill invocation (plan-doc source)
  *  - {@link activateFromDesignSkill} — fy-plan / fy-design skill invocation (design-doc source)
@@ -178,15 +178,15 @@ export async function activateFromDocWrite(
 
 /**
  * Activate a feature from an fy-implement skill invocation (plan-doc source).
- * Creates from the plan-doc path if no state exists; sets phase to "plan".
- * No kanban linking (the plan-doc write path or a later fy-plan handles that).
+ * Activates an existing feature, or creates one from the plan-doc path, links it
+ * to the kanban board in the lane a written plan puts it in, and sets phase to "plan".
  */
-export function activateFromPlanSkill(
+export async function activateFromPlanSkill(
   ctx: ExtensionContext,
   handler: FeatureSession,
   slug: string,
   planDocPath: string,
-): void {
+): Promise<void> {
   const existing = loadFeatureState(slug, DEFAULT_DIR);
   if (existing) {
     handler.setActiveFeatureState(existing);
@@ -195,9 +195,8 @@ export function activateFromPlanSkill(
   }
   const featureState = createFeatureStateFromPlan(slug, planDocPath);
   saveFeatureState(featureState, DEFAULT_DIR);
-  handler.setActiveFeatureState(featureState);
-  trackSessionFileInState(ctx, slug);
-  setActiveFeatureEnv(slug);
+  await linkToKanbanSync(featureState, slug, "in-progress");
+  activateInHandler(ctx, handler, featureState, slug);
   handler.setCurrentPhase("plan");
 }
 

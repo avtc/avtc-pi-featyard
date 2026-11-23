@@ -92,7 +92,7 @@ export function registerInput(pi: ExtensionAPI, handler: FeatureSession): void {
         if (planSlug) {
           const pathMatch = text.match(/(\S+-task-plan\.md)/);
           const planPath = pathMatch?.[1] ?? "";
-          activateFromPlanSkill(ctx, handler, planSlug, planPath);
+          await activateFromPlanSkill(ctx, handler, planSlug, planPath);
           log.info(`Created/loaded feature state for ${planSlug} from skill invocation`);
           persistState(pi, handler);
           updateWidget(handler, NO_FEATURE_STATE);

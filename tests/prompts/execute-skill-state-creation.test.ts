@@ -31,6 +31,7 @@ describe("state creation from execution skill invocation", () => {
   afterEach(() => {
     _resetFeatureState();
     delete process.env.PI_FY_FEATURE;
+    resetInstances();
   });
 
   const subagentCtx = {
@@ -61,7 +62,7 @@ describe("state creation from execution skill invocation", () => {
 
     // Invoke fy-implement with a plan doc path
     const onInput = getSingleHandler(fake.handlers, "input");
-    onInput(
+    await onInput(
       {
         text: "/skill:fy-implement .featyard/task-plans/2026-05-10-my-feature-task-plan.md",
       } as unknown as ExtensionEvent,
@@ -82,6 +83,37 @@ describe("state creation from execution skill invocation", () => {
     expect(state?.plan.doc).toContain("2026-05-10-my-feature-task-plan.md");
   });
 
+  test("fy-implement create path links the feature to kanban, in progress", async () => {
+    const db = await KanbanDatabase.createInMemory();
+    setDatabaseInstance(db);
+    const fake = createFakePi();
+    initGitDir(process.cwd());
+
+    workflowMonitorExtension(fake.api as unknown as ExtensionAPI);
+    await fireAllHandlers(
+      fake.handlers,
+      "session_start",
+      { source: "user" as const, hasUI: false } as unknown as ExtensionEvent,
+      subagentCtx,
+    );
+
+    await getSingleHandler(fake.handlers, "input")(
+      {
+        text: "/skill:fy-implement .featyard/task-plans/2026-05-10-my-feature-task-plan.md",
+      } as unknown as ExtensionEvent,
+      subagentCtx,
+    );
+
+    const state = loadFeatureState("2026-05-10-my-feature", null);
+    expect(state?.featureId).not.toBeNull();
+    const card = state?.featureId != null ? db.getFeature(state.featureId) : null;
+    expect({ slug: card?.slug, title: card?.title, lane: card?.lane }).toEqual({
+      slug: "2026-05-10-my-feature",
+      title: "My Feature",
+      lane: "in-progress",
+    });
+  });
+
   test("does not create state when skill invoked without plan doc path", async () => {
     const fake = createFakePi();
     workflowMonitorExtension(fake.api as unknown as ExtensionAPI);
@@ -94,7 +126,7 @@ describe("state creation from execution skill invocation", () => {
     );
 
     const onInput = getSingleHandler(fake.handlers, "input");
-    onInput({ text: "/skill:fy-implement" } as unknown as ExtensionEvent, subagentCtx);
+    await onInput({ text: "/skill:fy-implement" } as unknown as ExtensionEvent, subagentCtx);
 
     // No plan path in message — no state created
     expect(getActiveFeatureSlug()).toBeNull();
@@ -149,7 +181,7 @@ describe("state creation from execution skill invocation", () => {
     expect(getActiveFeatureSlug()).toBe(slug);
 
     const onInput = getSingleHandler(fake.handlers, "input");
-    onInput(
+    await onInput(
       { text: `/skill:fy-implement .featyard/task-plans/${slug}-task-plan.md` } as unknown as ExtensionEvent,
       subagentCtx,
     );
