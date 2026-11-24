@@ -124,8 +124,8 @@ describe("the band", () => {
   }
 
   const NARROW = "🅵 ■■◧□□□□ implement · 1. 2026-01…he-band ▶ 1 The r… sender";
-  /** The todo list's line in a band too narrow for it: it goes on in a second row. */
-  const TODO_ROWS = ["TODO: 0/2 ▶ 1: Read the file that holds the mail of the day,", "sender by sender"];
+  /** The todo list's line is handed over whole: in a band too narrow for it, the host cuts it at the edge. */
+  const TODO_ROWS = [TODO_LINE];
   const MIDDLE = "🅵 ■■◧□□□□ implement · 1. 2026-01-05-a-feat…name-for-the-band ▶ 1 The reader of t…orts it by sender";
   const WIDE = `🅵 ■■◧□□□□ implement · 1. ${LONG_SLUG} ▶ ${TASK}`;
 
@@ -139,8 +139,8 @@ describe("the band", () => {
 
     const band = await bandAtWhen(session, columns, [line, ...todo]);
     expect(band).toEqual([line, ...todo]);
-    // No row is wider than the band: the feature's names give way in their middle, the todo list's line wraps.
-    for (const row of band) expect(visibleWidth(row), row).toBeLessThanOrEqual(columns);
+    // The feature's line is no wider than the band: its names give way in their middle.
+    expect(visibleWidth(line), line).toBeLessThanOrEqual(columns);
   });
 
   it("is drawn for the new width once the terminal is another width", async () => {

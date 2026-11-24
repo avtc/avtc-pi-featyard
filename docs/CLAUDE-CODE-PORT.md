@@ -22,6 +22,7 @@ Featyard runs on [Claude Code](https://claude.com/claude-code) as the `featyard`
   ![the guardrail's question with a time limit](../claude/assets/images/timed-question.png)
 
 - **A skill the plugin starts** (a phase's, the next task's, the one after a compaction) shows as the command's line, `❯ /featyard:fy-plan`, with `● featyard: /featyard:fy-plan started by the plugin` under it. pi shows `[featyard] skill fy-plan`.
+- **A line above the prompt wider than the terminal** (a long todo item) is cut at the edge; pi wraps it.
 - **`/rewind`** does not roll featyard's state back. Use `/fy-resume`, `/fy-next` or `/fy-reset`.
 - **A session started with `--fork-session`** does not carry the workflow and the todo list over from the session it was forked from: take the feature up with `/fy-resume`. A fork made inside a running session carries them.
 - **A cleared conversation** asks whether to continue the active workflow or reset it, as in pi. One cleared while the plugin is unavailable starts without the question: take the feature up with its skill or `/fy-resume`.
