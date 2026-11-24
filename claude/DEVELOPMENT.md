@@ -20,6 +20,7 @@ carries the port's layout, gates, release runbook and development notes.
 | `package.json` | the plugin's two dependencies: `avtc-pi-featyard` and `avtc-claude-pi-bridge` |
 | `tests/` | the suites: featyard in the real engine under the bridge's fake Claude host (vitest) |
 | `plugin-test/` | the specs `claude plugin test` runs against the real hooks module |
+| `assets/images/` | the pictures the README shows, kept with the plugin. `node probes/tui/readme-shots.mjs probes/live-fy` in the bridge's repository takes them anew |
 
 `hooks/`, `types/` and `skills/` are written by `npm run claude:sync`. Do not
 edit them.

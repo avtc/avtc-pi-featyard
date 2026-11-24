@@ -97,6 +97,8 @@ Start the workflow with `/featyard:fy-design`. The next phases follow automatica
 
 The line above the prompt shows live progress — workflow phases, auto-agent state, and feature ID + name. Task progress is shown by the todo list's own line.
 
+![the line above the prompt](assets/images/workflow.png)
+
 The implementation phase runs in one of three modes, set by the `implementMode` setting: `current-session` (the agent implements in the main session, checkpointed), `subagent-driven` (a fresh subagent implements each task), or `subagent-driven-fork` (a subagent forked from your session's context implements each task).
 
 ### Design + plan review loops
@@ -107,7 +109,7 @@ The design and plan phases each self-review before advancing: the plugin runs de
 
 The kanban board is optional. A single feature needs none of it — you run `/featyard:fy-design` and the pipeline carries it to UAT. The kanban is for working on **many features in parallel**: you queue several designs, and auto-agents route them through the pipeline concurrently. An auto-designer runs design-reviews on queued designs (features land in the *design-approval* lane when ready), while each auto-worker takes one feature from the *ready* lane and drives it through task-plan, implementation, and code-review loops to UAT. Features live in lanes and move through them as work progresses.
 
-![kanban board](../assets/images/kanban-board.png)
+![kanban board](assets/images/kanban-board.png)
 
 > **Status:** worktree isolation is tested within a single repo; the auto-agent's switch to another feature when blocked by the user is **not yet tested**. Worktree mode targets one repo only — cross-repo changes (multiple repos, submodules, or sibling repos touched in one feature) are not supported. Single-session implementation remains the fully tested path.
 
@@ -186,6 +188,12 @@ The data root also holds the artifacts' archive and the kanban data. It is the f
 ## Configuration
 
 The `/fy-settings` command opens a tabbed pane covering every setting — workflow behavior, review-loop counts, branch policy, feature review mode, inter-task compaction, and more.
+
+![settings pane](assets/images/settings.png)
+
+A value picker open on a row:
+
+![settings value picker](assets/images/settings-dropdown.png)
 
 Workflow settings live in `avtc-pi-featyard-settings.json` (Claude Code's config folder for every project, `<project>/.claude/` for the project) and are edited via `/fy-settings`. **Model routing per phase** is configured separately, in `pi-bridge/settings.json` (the config folder, and `<project>/.claude/`) under the `"avtc-pi-featyard"` key. See [CONFIGURATION.md](https://github.com/avtc/avtc-pi-featyard/blob/main/docs/CONFIGURATION.md#claude-code-port) for the full reference.
 

@@ -18,6 +18,9 @@ Featyard runs on [Claude Code](https://claude.com/claude-code) as the `featyard`
 
 - **Questions** are Claude Code's own. A question with more than four options comes in pages and takes a typed number. A note for a choice is typed under "Other", then the choice is made.
 - **The guardrail's question with a time limit** (`ask-block-15m`, `ask-allow-15m`) is a pane that counts the quarter of an hour down and goes with it, on a terminal of 144 columns or more while the prompt is empty. On a narrower terminal it is Claude Code's own question: it stays on screen after the guardrail decided, and answering it then changes nothing.
+
+  ![the guardrail's question with a time limit](../claude/assets/images/timed-question.png)
+
 - **`/rewind`** does not roll featyard's state back. Use `/fy-resume`, `/fy-next` or `/fy-reset`.
 - **A session started with `--fork-session`** does not carry the workflow and the todo list over from the session it was forked from: take the feature up with `/fy-resume`. A fork made inside a running session carries them.
 - **A cleared conversation** asks whether to continue the active workflow or reset it, as in pi. One cleared while the plugin is unavailable starts without the question: take the feature up with its skill or `/fy-resume`.
