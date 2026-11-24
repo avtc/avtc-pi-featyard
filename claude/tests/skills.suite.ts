@@ -137,7 +137,7 @@ describe("a skill the person runs", () => {
 
     for (const skill of SKILLS) {
       expect(await session.host.skill(skill, DESIGN_DOC), skill).toBe(
-        "featyard is unavailable: Node ≥ 22.13 not found. Fix it and run the skill again.",
+        "featyard is unavailable: Node ≥ 22.19 not found. Fix it and run the skill again.",
       );
     }
     expect(stateOf(session, SLUG)).toBeNull();

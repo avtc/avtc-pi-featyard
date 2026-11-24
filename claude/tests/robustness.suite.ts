@@ -85,7 +85,7 @@ async function expectAside(session: PlayedSession, reason: string): Promise<void
 afterEach(closeSessions);
 
 describe("a host without a Node the engine runs on", () => {
-  const NO_NODE = "Node ≥ 22.13 not found";
+  const NO_NODE = "Node ≥ 22.19 not found";
   const missing = async (): Promise<RunOutcome> => ({ exitCode: 1, stdout: "", stderr: "not found" });
   const tooOld = async (): Promise<RunOutcome> => ({
     exitCode: 0,

@@ -59,7 +59,7 @@ test("without the engine the model is told why there is no skill", async ($, on)
   hostExpands(on);
   await started($, on, NO_NODE);
   expect(await ran($, "fy-design", "an importer")).toBe(
-    "featyard is unavailable: Node ≥ 22.13 not found. Fix it and run the skill again.",
+    "featyard is unavailable: Node ≥ 22.19 not found. Fix it and run the skill again.",
   );
 });
 

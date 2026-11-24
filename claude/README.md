@@ -1,14 +1,35 @@
-# featyard — Claude Code plugin
+# featyard — Claude Code port
 
-Predictable, deterministic feature development for Claude Code — deep upfront design, configurable comprehensive review and verification rigor, and auto-agents draining a backlog.
+Predictable, deterministic feature development for [Claude Code](https://claude.com/claude-code) — deep upfront design, configurable comprehensive review and verification rigor, and auto-agents draining a backlog
 
-This is [avtc-pi-featyard](https://github.com/avtc/avtc-pi-featyard) on Claude Code: the same workflow, skills, subagents, guardrails, todo list and kanban board. Pi does not have to be installed.
+## Features
+
+Featyard makes agentic development predictable and deterministic:
+
+- **Deep upfront design** — subagents research every nuance during design; all open questions are asked upfront and answers are stored in the design-doc for later stages to build on.
+- **Configurable review and verification** — set iteration counts per phase (design, plan, code review, verification) and per task; turn them down for simple features, up for complex ones.
+- **Two review modes** — one general-reviewer subagent, or multiple specialized subagents (guidelines, quality, security, performance, requirements, testing) dispatched in parallel.
+- **Multi-model routing** — assign different models per stage and per agent name (with glob patterns); optional round-robin rotation diversifies review findings.
+- **Todo-driven checklists** — reviews and verification run against checklist-driven todo items so nothing is skipped or deferred.
+- **Automatic context compaction** — configurable compaction triggers between tasks, phases, and review iterations keep long features viable without losing context.
+- **Auto-agents** — once designs are approved, an auto-agent (started in a separate terminal) works through them sequentially: plan, implement, review each.
+- **Kanban board** — browser UI tracking features across lanes with locks; auto-agents pull the next approved design off the board.
+- **Per-feature git worktrees** — each feature gets an isolated branch workspace so parallel agents never collide.
 
 ## Requirements
 
-- **Claude Code 2.1.330 or later**, in a terminal.
-- **Node.js 22.13 or later** on the `PATH`.
-- **Git**.
+**Claude Code 2.1.330 or later.**
+
+**Node.js 22.19 or later** on the `PATH` — the plugin runs the workflow in a Node process of its own. Without it the line above the prompt reads `⚠ featyard unavailable — Node ≥ 22.19 not found`, and the plugin's commands are not there.
+
+**Git** must be installed separately — needed for per-feature worktrees, review diffs, and TDD guardrails.
+
+The plugin brings these with it:
+
+- **[`avtc-pi-todo`](https://github.com/avtc/avtc-pi-todo)** — a working-memory plan the agent manages through multi-stage work
+- **[`avtc-pi-parallel-work-guardrail`](https://github.com/avtc/avtc-pi-parallel-work-guardrail)** — block or approve agent git operations that disrupt parallel work
+
+Subagents are Claude Code's own agents. Pi does not have to be installed.
 
 ## Installation
 
@@ -16,23 +37,173 @@ This is [avtc-pi-featyard](https://github.com/avtc/avtc-pi-featyard) on Claude C
 claude plugin install featyard --marketplace avtc/avtc-claude-marketplace
 ```
 
+### Before you start
+
+After installing, open `/fy-settings` and set:
+
+- **Design doc storage** — `local` (`.featyard/`, not committed) or `committed` (`docs/featyard/`, tracked). Default `local`.
+- **Branch policy** — `current-branch` (pair-program in your repo) or `worktree` (autonomous, isolated worktree per feature).
+
+Other defaults work out of the box; tune review-loop counts, verification, and model routing as you go.
+
+## Compatibility
+
+**Claude Code CLI** — tested.
+
+**VS Code extension, mobile** — the plugin does not run there.
+
+**Claude Desktop** — not tested.
+
+**Headless sessions** (`claude -p`) — the workflow does not compact at its boundaries, and questions take their defaults.
+
 ## Usage
 
-Start a feature from the design phase:
+Start a feature from the design phase. In a Claude Code session, type the slash command for the design phase:
 
 ```
 /featyard:fy-design
 ```
 
-The agent asks what you want to build, researches the codebase, settles the design with you, and reviews it. Once you approve the design, the rest runs by itself: plan → implementation → verification → code review, up to your acceptance.
+The agent asks what you want to build, then:
 
-`/fy-settings` opens the settings.
+1. **Researches** the codebase to ground the design in current state.
+2. **Asks clarification questions** for each design section.
+3. **Runs the design review** autonomously (the `fy-design-review` loop, driven by the plugin).
+4. **Pauses for your review** of the design document before moving on (interactive mode).
+5. Once you approve, **the rest runs autonomously**: plan → plan review → implementation → verification → code review.
+6. The feature **lands in UAT** for you to verify before it finishes.
 
-## More
+You stay in control at the design gate; everything after is hands-off until UAT.
 
-The [Claude Code section](https://github.com/avtc/avtc-pi-featyard#claude-code) of the main README has the names of the commands and skills, where the settings and the data are kept, the kanban board, and what differs from pi. The [configuration reference](https://github.com/avtc/avtc-pi-featyard/blob/main/docs/CONFIGURATION.md#claude-code) has the model routing.
+Tune the pipeline with `/fy-settings` — a tabbed pane for implement mode, review-loop counts, per-task review mode, inter-task context compaction, branch policy, and model routing per phase.
 
-[DEVELOPMENT.md](DEVELOPMENT.md) is for work on the plugin itself.
+## The Workflow Pipeline
+
+```
+design → plan → implement → verify → review → (UAT-after-review) → finish → (UAT-after-finish)
+```
+
+Start the workflow with `/featyard:fy-design`. The next phases follow automatically, and a phase can also be entered with its skill.
+
+| Phase | Driver skill | What happens |
+|-------|-------------|--------------|
+| **design** | `/featyard:fy-design` | Explores intent + requirements, produces a design document (`{design dir}/{slug}-design.md`, per the design-doc storage setting) — interactive, you review before it advances |
+| **plan** | `/featyard:fy-plan` | Breaks the design into an fy-implementer-ready task plan (`.featyard/task-plans/{slug}-task-plan.md`) |
+| **implement** | `/featyard:fy-implement` | Works through the task plan in an isolated worktree |
+| **verify** | `/featyard:fy-verify` | Spawns the fy-feature-verifier subagent, then runs build / lint / tests |
+| **review** | `/featyard:fy-review` | Dispatches parallel specialized reviewers (or a single generalist) over the code; loops per `maxFeatureReviewRounds` setting |
+| **UAT** | `/fy-next` | Moves to UAT when you want no more review iterations: UAT has no skill of its own |
+| **finish** | `/featyard:fy-finish` | Presents merge / PR / keep / discard options and cleans up |
+
+The line above the prompt shows live progress — workflow phases, auto-agent state, and feature ID + name. Task progress is shown by the todo list's own line.
+
+The implementation phase runs in one of three modes, set by the `implementMode` setting: `current-session` (the agent implements in the main session, checkpointed), `subagent-driven` (a fresh subagent implements each task), or `subagent-driven-fork` (a subagent forked from your session's context implements each task).
+
+### Design + plan review loops
+
+The design and plan phases each self-review before advancing: the plugin runs dedicated review passes (`fy-design-review`, `fy-plan-review`) and fixes the findings, repeating for the configured number of rounds. This catches gaps and inconsistencies before implementation begins, so the downstream phases start from a reviewed design and plan.
+
+## Kanban + Auto-Agents
+
+The kanban board is optional. A single feature needs none of it — you run `/featyard:fy-design` and the pipeline carries it to UAT. The kanban is for working on **many features in parallel**: you queue several designs, and auto-agents route them through the pipeline concurrently. An auto-designer runs design-reviews on queued designs (features land in the *design-approval* lane when ready), while each auto-worker takes one feature from the *ready* lane and drives it through task-plan, implementation, and code-review loops to UAT. Features live in lanes and move through them as work progresses.
+
+![kanban board](../assets/images/kanban-board.png)
+
+> **Status:** worktree isolation is tested within a single repo; the auto-agent's switch to another feature when blocked by the user is **not yet tested**. Worktree mode targets one repo only — cross-repo changes (multiple repos, submodules, or sibling repos touched in one feature) are not supported. Single-session implementation remains the fully tested path.
+
+| Command | What it does |
+|---------|--------------|
+| `/fy-kanban` | Start the board's server if needed and name its address: open it in a browser |
+| `/fy-auto-agent` | Start the autonomous loop — picks features from both design and ready lanes |
+| `/fy-auto-worker` | Autonomous loop, ready lane only |
+| `/fy-auto-designer` | Autonomous loop, design lane only |
+| `/fy-auto-pause` | Pause the auto-loop (keeps the current feature, heartbeat alive) |
+| `/fy-auto-stop` | Stop the auto-agent and resume interactive control (detaches the auto-agent, no re-dispatch) |
+| `/fy-kanban-release <id>` | Release a feature lock so others can pick it up — also a lock an agent left when its session died |
+
+Set `kanban-port` in `pi-bridge/settings.json` to keep one server, and one address, through conversations and sessions.
+
+A queued backlog plus `/fy-auto-agent` lets the harness chew through features on its own, with verification and review gates still enforced.
+
+## Tools
+
+| Tool | Description |
+|------|-------------|
+| `mcp__featyard__phase_ready` | Signal phase completion + trigger the next-phase handoff |
+| `mcp__featyard__task_ready_advance` | Start a task, advance to the next, or finish implementation (per-task gate dispatch) |
+| `mcp__featyard__add_to_backlog` | Add a new feature to the kanban backlog |
+
+## Commands
+
+| Command | Description |
+|---------|------------|
+| `/fy-next` | Advance to the next phase by hand: meant for the step from `uat` to `finish`, as the other phases are entered with their skills |
+| `/fy-reset` | Turn the workflow off |
+| `/fy-resume` | List active workflows and load the selected one into the current session |
+| `/fy-settings` | Open the settings pane |
+| `/fy-continue [note]` | Resume the workflow after a context compaction that waited for you to continue (manual `/compact`, or an automatic compaction at turn end), or after the plugin's process was started anew. Optionally append a note that is sent with the resumed message |
+| `/fy-archive-artifacts <days>` | Archive old workflow artifacts (older than `<days>` days) out of your way; asks before moving anything |
+| `/fy-archive-designs <days>` | Archive old design docs (older than `<days>` days) from both `.featyard/designs` and `docs/featyard/designs`; asks before moving anything |
+| `/todo-settings`, `/parallel-work-guardrail-settings` | Open the settings of the todo list and of the parallel-work guardrail |
+
+`/rewind` does not roll featyard's state back: use `/fy-resume`, `/fy-next` or `/fy-reset`.
+
+## Skills
+
+9 skills covering the pipeline phases, the design/plan review loops, and research:
+
+- **Phase drivers** — `fy-design`, `fy-plan`, `fy-implement`, `fy-verify`, `fy-review`, `fy-finish`
+- **Review-iteration drivers** — `fy-design-review`, `fy-plan-review` (single-iteration passes re-dispatched per the configured loop count)
+- **Research** — `fy-research` (deep code analysis for investigation tasks)
+
+Invoke any with `/featyard:<name>`.
+
+## Named Subagents
+
+14 specialized agent profiles dispatched automatically by the review and verify skills (you don't invoke them directly):
+
+- **Reviewers** — `fy-general-reviewer`, `fy-design-reviewer`, `fy-plan-reviewer`, `fy-guidelines-reviewer`, `fy-quality-reviewer`, `fy-security-reviewer`, `fy-performance-reviewer`, `fy-requirements-reviewer`, `fy-testing-reviewer`
+- **Verifiers** — `fy-feature-verifier`, `fy-plan-verifier`, `fy-task-verifier`
+- **Utilities** — `fy-researcher`, `fy-implementer`
+
+They are agent types of the plugin's, named `featyard:<name>`, and Claude Code runs them.
+
+## Artifacts
+
+- **Design docs** — `docs/featyard/designs/` or `.featyard/designs/` per the `designDocStorage` setting.
+- **Task plans, research, reviews** — stored out-of-repo under a `.featyard/` junction (see below)
+
+### The `.featyard/` junction
+
+Plans, research, and review artifacts are kept out of git (they're process artifacts, not source). Featyard creates a gitignored `.featyard/` link at project init that points to a stable, project-keyed folder under its data root. All worktrees of the project share that one store, so artifacts survive worktree removal.
+
+The data root also holds the artifacts' archive and the kanban data. It is the first of these that applies:
+
+1. the folder the `FEATYARD_DATA_DIR` environment variable names;
+2. pi's root `~/.pi/featyard`, when the project's `.featyard` link already points into it — featyard on pi and the plugin then share one store, and a note names the adopted root each time the plugin starts;
+3. `featyard/` in Claude Code's config folder (`~/.claude`, or the folder `CLAUDE_CONFIG_DIR` names).
+
+## Configuration
+
+The `/fy-settings` command opens a tabbed pane covering every setting — workflow behavior, review-loop counts, branch policy, feature review mode, inter-task compaction, and more.
+
+Workflow settings live in `avtc-pi-featyard-settings.json` (Claude Code's config folder for every project, `<project>/.claude/` for the project) and are edited via `/fy-settings`. **Model routing per phase** is configured separately, in `pi-bridge/settings.json` (the config folder, and `<project>/.claude/`) under the `"avtc-pi-featyard"` key. See [CONFIGURATION.md](https://github.com/avtc/avtc-pi-featyard/blob/main/docs/CONFIGURATION.md#claude-code-port) for the full reference.
+
+Coming from featyard on pi? [CLAUDE-CODE-PORT.md](https://github.com/avtc/avtc-pi-featyard/blob/main/docs/CLAUDE-CODE-PORT.md) has the names side by side and what behaves differently.
+
+## Development
+
+The plugin's layout, gates, and release runbook live in [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## Full suite
+
+Check out the full suite of related extensions, [avtc-pi](https://github.com/avtc/avtc-pi) — deterministic feature development, subagent delegation, working-memory, behavioral learning, parallel-work guardrails, durable decisions, notifications, and more.
+
+Developed with [Z.ai](https://z.ai/subscribe?ic=N5IV4LLOOV) — get 10% off your subscription via this referral link.
+
+## Attribution
+
+Inspired by [coctostan/pi-superpowers-plus](https://github.com/coctostan/pi-superpowers-plus) and [obra/superpowers](https://github.com/obra/superpowers) (Jesse Vincent).
 
 ## License
 

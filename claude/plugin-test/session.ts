@@ -17,7 +17,7 @@ export const SURFACES = ["terminal", "desktop", "vscode", "mobile"] as const;
 export const WITH_NODE = true;
 export const NO_NODE = false;
 /** What the person reads on a machine without a Node that runs the engine. */
-export const NO_NODE_NOTICE = "⚠ featyard unavailable — Node ≥ 22.13 not found";
+export const NO_NODE_NOTICE = "⚠ featyard unavailable — Node ≥ 22.19 not found";
 /** The engine's answer to a call it has nothing to say to. */
 export const NOTHING_SAID = { done: { result: null, effects: [] } };
 

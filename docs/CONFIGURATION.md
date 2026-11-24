@@ -267,9 +267,9 @@ This ensures at least 2 review loops run (even if loop 1 finds no issues), up to
 
 ---
 
-## Claude Code
+## Claude Code port
 
-The `featyard` plugin for Claude Code has the same settings and the same model routing. Its files are in other places, and a model is named as Claude Code knows it. Pi's files are not read.
+The Claude Code port (the repo's `claude/` directory, the `featyard` plugin) has the same settings and the same model routing. Its files are in other places, and a model is named as Claude Code knows it. Pi's files are not read.
 
 Below, *the config folder* is Claude Code's: `~/.claude`, or the folder `CLAUDE_CONFIG_DIR` names.
 
@@ -322,7 +322,13 @@ A model is written `label/id`. The part before the slash is a label of your own;
 
 ### Data root
 
-The artifact store behind `.featyard/`, its archive and the kanban data are under one folder. The `FEATYARD_DATA_DIR` environment variable names it; the [README](../README.md#settings-and-data) says which folder is taken without it.
+The artifact store behind `.featyard/`, its archive and the kanban data are under one folder. It is the first of these that applies:
+
+1. the folder the `FEATYARD_DATA_DIR` environment variable names;
+2. pi's root `~/.pi/featyard`, when the project's `.featyard` link already points into it — pi and Claude Code then share one store, and a note names the adopted root each time the plugin starts;
+3. `featyard/` in the config folder.
+
+[CLAUDE-CODE-PORT.md](CLAUDE-CODE-PORT.md) has the names of the commands on both sides and what behaves differently from pi.
 
 ---
 
