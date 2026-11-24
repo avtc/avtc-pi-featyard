@@ -113,7 +113,7 @@ The kanban board is optional. A single feature needs none of it — you run `/fe
 
 | Command | What it does |
 |---------|--------------|
-| `/fy-kanban` | Start the board's server if needed and name its address: open it in a browser |
+| `/fy-kanban` | Open the kanban board in a browser (starts the HTTP server if needed), and name its address |
 | `/fy-auto-agent` | Start the autonomous loop — picks features from both design and ready lanes |
 | `/fy-auto-worker` | Autonomous loop, ready lane only |
 | `/fy-auto-designer` | Autonomous loop, design lane only |

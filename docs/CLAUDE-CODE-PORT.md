@@ -19,12 +19,12 @@ Featyard runs on [Claude Code](https://claude.com/claude-code) as the `featyard`
 - **Questions** are Claude Code's own. A question with more than four options comes in pages and takes a typed number. A note for a choice is typed under "Other", then the choice is made.
 - **The guardrail's question with a time limit** (`ask-block-15m`, `ask-allow-15m`) is a pane that counts the quarter of an hour down and goes with it, on a terminal of 144 columns or more while the prompt is empty. On a narrower terminal it is Claude Code's own question: it stays on screen after the guardrail decided, and answering it then changes nothing.
 - **`/rewind`** does not roll featyard's state back. Use `/fy-resume`, `/fy-next` or `/fy-reset`.
+- **A session started with `--fork-session`** does not carry the workflow and the todo list over from the session it was forked from: take the feature up with `/fy-resume`. A fork made inside a running session carries them.
 - **A cleared conversation** asks whether to continue the active workflow or reset it, as in pi. One cleared while the plugin is unavailable starts without the question: take the feature up with its skill or `/fy-resume`.
 - **After the plugin's process was started anew** (the line above the prompt said `featyard unavailable` for a while), the feature and the todo list are where they were. Run `/fy-continue` when the workflow does not go on by itself; an auto-agent's loop and the board's server are started again with their commands.
 - **A test run Claude Code moves to the background** gives featyard no result: the verification stays open until the tests ran again in the foreground, with a longer timeout.
 - **Reviewers dispatched as forks** run on the session's model. A model set for a subagent applies where the dispatch mode is `new`.
 - **Headless sessions** (`claude -p`) do not compact at workflow boundaries, and questions take their defaults.
-- **The kanban board** is not opened in a browser by `/fy-kanban`: the command starts the server and names its address.
 - **Not included:** the settings of `avtc-pi-subagent` for timeouts, concurrency and depth (Claude Code runs the agents), and `avtc-pi-unstuck`.
 
 ## Settings and data
