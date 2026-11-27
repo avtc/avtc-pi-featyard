@@ -226,6 +226,12 @@ export const register: Register = (on) => {
     return permissions.checked(e, next, next.signal);
   });
 
+  // Allows a request whose only want is folders in the plugin's data folders; a failure leaves it to the person.
+  on("classic.PermissionRequest", ($, e, next) => {
+    bridge.arm(capsulesOf($));
+    return permissions.requested(e, next, next.signal);
+  }).catch(($, e, next) => next(e));
+
   on("agent.spawn", ($, e, next) => {
     bridge.arm(capsulesOf($));
     return agents.spawning(e, next, next.signal);

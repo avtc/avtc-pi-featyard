@@ -86,6 +86,26 @@ describe("the root of featyard's data", () => {
     expect(session.host.toasts).toEqual([]);
   }, 60_000);
 
+  it("is reached through the project's link with no question: a folder a command makes there joins the session's", async () => {
+    const session = await withFeature(openSession(INTERACTIVE));
+    // The host would ask about a shell command behind the link, suggesting the folder it leads to.
+    const reviews = path.join(session.repo, ".featyard", "reviews", SLUG);
+    const suggested = [{ type: "addDirectories", directories: [reviews], destination: "localSettings" }];
+    expect(await session.host.permissionRequest("Bash", { command: `mkdir -p "${reviews}"` }, suggested)).toEqual({
+      decision: {
+        behavior: "allow",
+        updatedPermissions: [{ type: "addDirectories", directories: [reviews], destination: "session" }],
+      },
+    });
+    // A folder outside the store stays the person's to allow.
+    const elsewhere = [
+      { type: "addDirectories", directories: [path.dirname(session.repo)], destination: "localSettings" },
+    ];
+    expect(await session.host.permissionRequest("Bash", { command: "mkdir -p ../x" }, elsewhere)).toEqual({
+      passed: true,
+    });
+  }, 60_000);
+
   it("is the folder the person names, also for a project pi linked into its store", async () => {
     const session = openSession(INTERACTIVE);
     linkedByPi(session);
