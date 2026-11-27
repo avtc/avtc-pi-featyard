@@ -67,7 +67,7 @@ The version of `avtc-claude-pi-bridge` the plugin names is published first.
    `.claude-plugin/marketplace.json` lists `./claude`, so the plugin and the
    marketplace change in one push and Claude Code offers the update. People
    install with `claude plugin install featyard --marketplace avtc/avtc-pi-featyard`.
-6. `claude plugin tag --push` (the tag `featyard--v<version>`).
+   No git tag is made.
 
 ## Development notes
 
