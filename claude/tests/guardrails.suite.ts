@@ -261,10 +261,12 @@ describe("publishing", () => {
       guardQuestion(PUSH, "git push origin main", NOTE_HINT),
     ]);
 
-    // The feature was built on the person's branch: its finish gets no leave to merge.
-    picking(host, ["Block once"]);
-    expect(await shell(turn, "Bash", `git merge feature/${SLUG}`)).toEqual({ deny: MERGE });
-    expect(host.asks.at(-1)).toEqual(guardQuestion(MERGE, `git merge feature/${SLUG}`, NOTE_HINT));
+    // Finishing switches to the base branch and merges, whatever the branch policy: the
+    // parallel-work guardrail lets it, with no question.
+    const before = host.asks.length;
+    expect(await shell(turn, "Bash", "git checkout main")).toEqual(RAN);
+    expect(await shell(turn, "Bash", `git merge feature/${SLUG}`)).toEqual(RAN);
+    expect(host.asks.length).toBe(before);
     await turn.end("Done.", "answer");
   }, 120_000);
 });

@@ -210,7 +210,7 @@ describe("agent_start re-arm gating (variant C)", () => {
     setSetting("branchPolicy", (opts.branchPolicy ?? "worktree") as "worktree");
   }
 
-  test("agent_start does NOT arm for current-branch policy", async () => {
+  test("agent_start arms for current-branch policy (the finish merges in the shared tree)", async () => {
     const { fake, api } = createPiWithToolCapture();
     await workflowMonitorExtension(api as unknown as ExtensionAPI);
     setTestSettings(null);
@@ -218,10 +218,10 @@ describe("agent_start re-arm gating (variant C)", () => {
     await setupFinishWorktreeFeature(fake, { branchPolicy: "current-branch" });
 
     await fireAllHandlers(fake.handlers, "agent_start", {}, NO_UI_MOCK_CTX);
-    expect(isFinishPhaseWhitelisted()).toBe(false);
+    expect(isFinishPhaseWhitelisted()).toBe(true);
   });
 
-  test("agent_start does NOT arm when worktreePath is missing", async () => {
+  test("agent_start arms when the feature has no worktree", async () => {
     const { fake, api } = createPiWithToolCapture();
     await workflowMonitorExtension(api as unknown as ExtensionAPI);
     setTestSettings(null);
@@ -229,7 +229,7 @@ describe("agent_start re-arm gating (variant C)", () => {
     await setupFinishWorktreeFeature(fake, { worktreePath: null });
 
     await fireAllHandlers(fake.handlers, "agent_start", {}, NO_UI_MOCK_CTX);
-    expect(isFinishPhaseWhitelisted()).toBe(false);
+    expect(isFinishPhaseWhitelisted()).toBe(true);
   });
 
   test("agent_start does NOT arm when phase is implement (not finish)", async () => {

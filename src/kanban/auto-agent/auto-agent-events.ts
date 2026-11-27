@@ -17,7 +17,6 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { setFinishPhaseWhitelisted } from "../../git/worktrees/worktree-lifecycle.js";
 import { log, NO_ERROR } from "../../log.js";
-import { getSettings } from "../../settings/settings-ui.js";
 import type { IAgentLifecycle, ICompaction, IPhaseReady } from "../../shared/workflow-types.js";
 import type { FeatureSession } from "../../state/feature-session.js";
 import { schedulePostTurnDrain } from "../../state/post-turn-dispatch.js";
@@ -53,16 +52,13 @@ export function createAgentLifecycle(deps: AgentLifecycleDeps): IAgentLifecycle 
   async function onAgentStart(): Promise<void> {
     compaction.setAgentFinished(false);
     // Re-arm the finish-phase guardrail whitelist at the start of every turn while
-    // the finish phase is active (worktree policy + worktree path). The agent_end
+    // the finish phase is active, whatever the branch policy: finishing switches to the
+    // base branch and merges, from a worktree or in the shared tree alike. The agent_end
     // handler clears it at turn end (crash safety + clears when leaving finish), so
     // re-arming here keeps it alive across the multi-turn interactive finish flow
     // (turn 1 presents the option menu → turn 2 executes the merge). Sole arming site.
-    if (!isSubagentSession()) {
-      const ws = handler.getWorkflowState();
-      const fs = handler.getActiveFeatureState();
-      if (ws?.currentPhase === "finish" && getSettings().branchPolicy === "worktree" && fs?.git?.worktreePath) {
-        setFinishPhaseWhitelisted(true);
-      }
+    if (!isSubagentSession() && handler.getWorkflowState()?.currentPhase === "finish") {
+      setFinishPhaseWhitelisted(true);
     }
     log.info("[workflow] agent_start: resetting skill tracking");
   }
