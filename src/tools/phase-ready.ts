@@ -17,7 +17,7 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
-import { NO_COMPACT_CALLBACK, triggerContextCompact } from "../compaction/compact-trigger.js";
+import { NO_COMPACT_CALLBACK, NO_COMPACT_SKILL, triggerContextCompact } from "../compaction/compact-trigger.js";
 import { syncWorktreeStatus } from "../git/worktrees/worktree-helpers.js";
 import { areAllTodosDone } from "../integrations/todo-integration.js";
 import { LANE_ORDER } from "../kanban/data/kanban-types.js";
@@ -666,6 +666,9 @@ export function registerPhaseReady(deps: PhaseReadyDeps): IPhaseReady {
                 ctx,
                 {
                   settingValue: settings.reviewIterationCompact,
+                  // The auto-agent resumes the work: it parks the card at the approval gate,
+                  // or re-picks a card the person already advanced (→ fy-plan).
+                  skillName: NO_COMPACT_SKILL,
                   message: NO_COMPACT_MESSAGE,
                   logLabel: "design shouldLoop=false auto",
                 },

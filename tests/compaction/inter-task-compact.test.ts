@@ -117,7 +117,7 @@ describe("inter-task compact (task_ready_advance)", () => {
   test("follow-up message names the task being advanced to", async () => {
     setSetting("interTaskCompact", "compact");
     const { getTool } = captureTaskReadyAdvanceTool();
-    let captured: { skillName?: string; message?: string } | undefined;
+    let captured: { skillName?: string | null; message?: string } | undefined;
     const ctx = makeCtx(() => {
       captured = globalThis.__piCompactFollowUp;
       delete globalThis.__piCompactFollowUp;

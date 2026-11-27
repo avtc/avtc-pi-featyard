@@ -34,6 +34,8 @@ export function _resetCompactGuard(): void {
 
 /** Sentinel for callers that need no post-compact callback (lint:bare-literals forbids bare null). */
 export const NO_COMPACT_CALLBACK: (() => void) | null = null;
+/** A compaction's follow-up with no skill: its onAfterFollowUp callback resumes the work. */
+export const NO_COMPACT_SKILL = null;
 
 /** Caller-supplied payload describing the compaction to trigger. */
 export interface CompactPayload {
@@ -42,9 +44,10 @@ export interface CompactPayload {
   /**
    * Skill to re-inject after compaction. Omitted → the compact-handler derives the
    * phase's expected skill (implement→fy-implement, review→fy-review,
-   * design/plan review sub-states→fy-design-review/fy-plan-review).
+   * design/plan review sub-states→fy-design-review/fy-plan-review). null → no skill:
+   * the onAfterFollowUp callback resumes the work.
    */
-  skillName?: string;
+  skillName?: string | null;
   /** Caller note appended after the skill + framing. No `/skill:` prefix, no framing. */
   message: string;
   /** Label for log lines identifying which boundary triggered the compact. */

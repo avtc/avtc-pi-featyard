@@ -72,8 +72,9 @@ export interface CompactFollowUp {
   message: string;
   /** Skill name the handler should expand (e.g. "fy-implement", "fy-plan-review"). When omitted,
    *  the handler falls back to getExpectedSkill. Lets callers that carry a skill avoid the
-   *  duplicate-skill the old prepend logic produced. */
-  skillName?: string;
+   *  duplicate-skill the old prepend logic produced. null = no skill: the caller's
+   *  onAfterFollowUp resumes the work (the auto-agent after a design). */
+  skillName?: string | null;
   /** Optional callback to execute after the session_compact handler sends the followUp message */
   onAfterFollowUp?: () => void;
 }

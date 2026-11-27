@@ -25,6 +25,7 @@ import type { FeatureSession } from "../state/feature-session.js";
 import type { ExpandSkillCommandFn } from "../state/feature-state.js";
 import { clearPostTurnFollowUp, hasPostTurnFollowUp } from "../state/post-turn-dispatch.js";
 import { buildCompactFraming, buildCompactSkillBlock } from "./compact-message.js";
+import { NO_COMPACT_SKILL } from "./compact-trigger.js";
 import { stageContinueFollowUp } from "./continue-followup.js";
 
 // phase→skill map to phase-progression.ts — review/uat phases handled dynamically in getExpectedSkill()
@@ -281,7 +282,10 @@ export function createCompaction(pi: ExtensionAPI, deps: CompactionDeps): ICompa
 
     // Resolve skill: caller's explicit skillName wins, else the phase's expected skill
     // (null for skill-less phases — SKILL_LESS_PHASES, e.g. UAT has no phase skill).
-    const skillName = storedFollowUp?.skillName ?? getExpectedSkill();
+    const skillName =
+      storedFollowUp?.skillName === NO_COMPACT_SKILL
+        ? NO_COMPACT_SKILL
+        : (storedFollowUp?.skillName ?? getExpectedSkill());
 
     // --- Is this a user-initiated manual compact? ---
     // `reason: "manual"` covers /compact, the UI button, AND extension ctx.compact() — all route through

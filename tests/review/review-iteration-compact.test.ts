@@ -313,6 +313,77 @@ describe("review iteration compact — design shouldLoop=false", () => {
     expect(onFeatureCompleteCalls[0]).toBe("rir-bs-false-auto");
   });
 
+  test("4b. auto mode: after the compaction no skill is sent — the auto-agent resumes the work", async () => {
+    vi.useFakeTimers();
+    try {
+      setSetting("maxPlanReviewRounds", 3);
+      setSetting("minReviewLoops", 0);
+      setSetting("reviewIterationCompact", "compact");
+
+      const { fake, registeredTools, api } = createPiWithToolCapture();
+      writeFeatureStateFile("rir-bs-false-auto-handler", {
+        ...DESIGN_ACTIVE_STATE,
+        workflow: {
+          currentPhase: "design",
+          designDoc: "docs/featyard/designs/rir-bs-false-auto-handler-design.md",
+          planDoc: null,
+        },
+        design: {
+          doc: "docs/featyard/designs/rir-bs-false-auto-handler-design.md",
+          reviewActive: false,
+          reviewLoopCount: 1,
+        },
+        executionMode: "checkpoint",
+      });
+      fs.mkdirSync("docs/featyard/designs", { recursive: true });
+      fs.writeFileSync("docs/featyard/designs/rir-bs-false-auto-handler-design.md", "# Design");
+
+      let isCompacted = false;
+      const ctx = {
+        ...NO_UI_CTX,
+        compact: () => {
+          isCompacted = true;
+        },
+      };
+      await workflowMonitorExtension(api as unknown as ExtensionAPI);
+      await fireAllHandlers(fake.handlers, "session_start", { reason: "new" }, ctx as unknown as ExtensionToolContext);
+      const designsCompleted: string[] = [];
+      setAutoAgentCallback(
+        createTestAutoAgentCallback({
+          isActive: () => true,
+          onDesignComplete: (slug: string) => {
+            designsCompleted.push(slug);
+          },
+        }),
+      );
+
+      const phaseReady = registeredTools.find((t) => (t as { name: string }).name === "phase_ready") as ToolDefinition;
+      await phaseReady.execute(
+        "tc-4b",
+        { issuesFound: 0 },
+        undefined,
+        undefined,
+        ctx as unknown as ExtensionToolContext,
+      );
+      expect(isCompacted).toBe(true);
+
+      // The host compacts: featyard's session_compact handler delivers the stored follow-up.
+      await fireAllHandlers(
+        fake.handlers,
+        "session_compact",
+        { reason: "manual" },
+        ctx as unknown as ExtensionToolContext,
+      );
+      await vi.advanceTimersByTimeAsync(DEFERRED_COMPACT_FOLLOWUP_MS);
+
+      expect(fake.sentMessages.filter((m) => m.message.includes("<skill name="))).toEqual([]);
+      expect(designsCompleted).toEqual(["rir-bs-false-auto-handler"]);
+    } finally {
+      vi.useRealTimers();
+      setAutoAgentCallback(NO_AUTO_AGENT_CALLBACK);
+    }
+  });
+
   test("5. non-auto, user picks Discuss: no compact, no phase transition", async () => {
     setSetting("maxPlanReviewRounds", 3);
     setSetting("minReviewLoops", 0);
