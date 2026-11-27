@@ -1,0 +1,13 @@
+{
+	"name": "avtc-pi-featyard",
+	"description": "Predictable, deterministic feature development — deep upfront design, configurable comprehensive review and verification rigor, and auto-agents draining a backlog",
+	"owner": {
+		"name": "avtc"
+	},
+	"plugins": [
+		{
+			"name": "featyard",
+			"source": "./claude"
+		}
+	]
+}

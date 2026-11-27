@@ -61,7 +61,7 @@ Other defaults work out of the box; tune review-loop counts, verification, and m
 A full port to Claude Code's plugin system lives in [`claude/README.md`](claude/README.md).
 
 ```bash
-claude plugin install featyard --marketplace avtc/avtc-claude-marketplace
+claude plugin install featyard --marketplace avtc/avtc-pi-featyard
 ```
 
 ## Usage

@@ -46,31 +46,38 @@ the state contract and the specs.
 
 ## Release runbook
 
-1. In `claude/package.json`, name the published versions of
-   `avtc-pi-featyard` and `avtc-claude-pi-bridge` in place of the `file:`
-   folders. The version of `avtc-pi-featyard` is the repository's.
-2. Remove `claude/node_modules` and run `npm install` in `claude/`.
-3. `npm test` at the root.
-4. Publish `avtc-pi-featyard` to npm.
-5. In [avtc-claude-marketplace](https://github.com/avtc/avtc-claude-marketplace),
-   add or update the `featyard` entry: a `git-subdir` source of this
-   repository with the path `claude`.
-6. `claude plugin tag --push`.
-7. Install the plugin from the marketplace, and run the live smoke against
-   the installed folder: `node scripts/live-smoke.mjs <plugin folder>`.
+The version of `avtc-claude-pi-bridge` the plugin names is published first.
 
-One version number serves the repository: the root `package.json`,
-`claude/package.json` and `claude/.claude-plugin/plugin.json` carry it, and
-`claude:sync-check` fails when they differ.
+1. `claude/package.json` names published versions: `avtc-pi-featyard` at
+   the repository's version, `avtc-claude-pi-bridge` at an exact one.
+   `npm run claude:link` still lays out this repository and the bridge's
+   checkout beside it in their place, so `npm test` at the root runs this
+   repository's sources.
+2. Raise the version. One number serves the repository: the root
+   `package.json`, `claude/package.json` (its own version and its
+   `avtc-pi-featyard` dependency) and `claude/.claude-plugin/plugin.json`
+   carry it, and `claude:sync-check` fails when they differ. The version's
+   commit is the last of the release.
+3. Publish `avtc-pi-featyard` to npm (`npm stage publish`, then approve it on
+   npmjs.com). Its package does not hold `claude/`.
+4. Check the install: copy `claude/` without its `node_modules` to a folder
+   of its own, run `npm install` there, and run the live smoke against it:
+   `node scripts/live-smoke.mjs <that folder>`.
+5. Push `main`. This repository is its own marketplace:
+   `.claude-plugin/marketplace.json` lists `./claude`, so the plugin and the
+   marketplace change in one push and Claude Code offers the update. People
+   install with `claude plugin install featyard --marketplace avtc/avtc-pi-featyard`.
+6. `claude plugin tag --push` (the tag `featyard--v<version>`).
 
 ## Development notes
 
 - `npm run claude:link` (from the repository's root) lays out
   `claude/node_modules` from the folders on this machine, as an install
-  would. Run it after a clone and `npm install`, after the root
-  `node_modules` was made anew, after a build of the bridge, and after an
-  edit of the root `package.json` or `index.ts`: they are copies in the
-  layout.
+  would: this repository, and the bridge from its checkout beside this one
+  (`../avtc-claude-pi-bridge`, built). Run it after a clone and
+  `npm install`, after the root `node_modules` was made anew, after a build
+  of the bridge, and after an edit of the root `package.json` or `index.ts`:
+  they are copies in the layout.
 - `npm run claude:sync` writes the generated files. Run it after a change of
   `engine.config.json`, of a skill's frontmatter, or of the bridge's
   template. The generated files and Claude Code's types are committed; the

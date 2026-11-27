@@ -34,7 +34,7 @@ Subagents are Claude Code's own agents. Pi does not have to be installed.
 ## Installation
 
 ```bash
-claude plugin install featyard --marketplace avtc/avtc-claude-marketplace
+claude plugin install featyard --marketplace avtc/avtc-pi-featyard
 ```
 
 ### Before you start
