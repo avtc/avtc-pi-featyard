@@ -71,7 +71,7 @@ describe("applyExecutionMode worktree-failure halt", () => {
     const { pi, sendUserMessage, sendMessage } = makePi();
     const ensureWorktreeForExecution = vi.fn().mockResolvedValue(makeFeatureState(null));
 
-    const apply = createExecutionModeApplier({
+    const { applyExecutionMode: apply } = createExecutionModeApplier({
       pi,
       handler: makeHandler(null),
       expandSkillCommand: vi.fn().mockReturnValue("/skill:fy-implement"),
@@ -94,7 +94,7 @@ describe("applyExecutionMode worktree-failure halt", () => {
     const { pi, sendUserMessage, sendMessage } = makePi();
     const ensureWorktreeForExecution = vi.fn().mockResolvedValue(makeFeatureState(".worktrees/test-feature"));
 
-    const apply = createExecutionModeApplier({
+    const { applyExecutionMode: apply } = createExecutionModeApplier({
       pi,
       handler: makeHandler(".worktrees/test-feature"),
       expandSkillCommand: vi.fn().mockReturnValue("/skill:fy-implement"),
@@ -126,7 +126,7 @@ describe("applyExecutionMode worktree-failure halt", () => {
     const { pi, sendUserMessage, sendMessage } = makePi();
     const ensureWorktreeForExecution = vi.fn().mockResolvedValue(makeFeatureState(null));
 
-    const apply = createExecutionModeApplier({
+    const { applyExecutionMode: apply } = createExecutionModeApplier({
       pi,
       handler: makeHandler(null),
       expandSkillCommand: vi.fn().mockReturnValue("/skill:fy-implement"),
@@ -144,6 +144,49 @@ describe("applyExecutionMode worktree-failure halt", () => {
     vi.advanceTimersByTime(500);
     vi.useRealTimers();
     expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendUserMessage).not.toHaveBeenCalled();
+  });
+  test("worktree mode + setup failed → enterImplement says the skill may not run", async () => {
+    setSetting("branchPolicy", "worktree");
+
+    const { pi, sendUserMessage, sendMessage } = makePi();
+    const handler = makeHandler(null);
+    const { enterImplement } = createExecutionModeApplier({
+      pi,
+      handler,
+      expandSkillCommand: vi.fn().mockReturnValue("/skill:fy-implement"),
+      applyModelOverrideForPhase: vi.fn().mockResolvedValue(undefined),
+      resolveBaseBranch: vi.fn().mockResolvedValue("main"),
+      ensureWorktreeForExecution: vi.fn().mockResolvedValue(makeFeatureState(null)),
+    });
+
+    expect(await enterImplement({ hasUI: false } as ExtensionContext)).toBe(false);
+    expect(handler.setCurrentPhase).toHaveBeenCalledWith("implement");
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(sendUserMessage).not.toHaveBeenCalled();
+  });
+
+  test("current-branch mode → enterImplement advances to implement and dispatches nothing", async () => {
+    setSetting("branchPolicy", "current-branch");
+
+    const { pi, sendUserMessage, sendMessage } = makePi();
+    const handler = makeHandler(null);
+    const { enterImplement } = createExecutionModeApplier({
+      pi,
+      handler,
+      expandSkillCommand: vi.fn().mockReturnValue("/skill:fy-implement"),
+      applyModelOverrideForPhase: vi.fn().mockResolvedValue(undefined),
+      resolveBaseBranch: vi.fn().mockResolvedValue("main"),
+      ensureWorktreeForExecution: vi.fn().mockResolvedValue(makeFeatureState(null)),
+    });
+
+    expect(await enterImplement({ hasUI: false } as ExtensionContext)).toBe(true);
+    expect(handler.setCurrentPhase).toHaveBeenCalledWith("implement");
+    vi.useFakeTimers();
+    schedulePostTurnDrain(pi);
+    vi.advanceTimersByTime(500);
+    vi.useRealTimers();
+    expect(sendMessage).not.toHaveBeenCalled();
     expect(sendUserMessage).not.toHaveBeenCalled();
   });
 });

@@ -37,13 +37,13 @@ export function createExecutionModeApplier(deps: ExecutionModeDeps) {
     deps;
 
   /**
-   * Apply the settings-configured execution mode and advance plan → implement.
-   * Advances to implement, ensures a worktree when needed, and dispatches the
-   * fy-implement skill in the current session.
+   * Advance plan → implement: the phase, its model, and a worktree when the settings
+   * want one. Returns whether the fy-implement skill may run — false with no workflow,
+   * or when the worktree the settings want could not be made.
    */
-  async function applyExecutionMode(ctx: ExtensionContext): Promise<void> {
+  async function enterImplement(ctx: ExtensionContext): Promise<boolean> {
     const ws = handler.getWorkflowState();
-    if (!ws) return;
+    if (!ws) return false;
 
     handler.setCurrentPhase("implement");
     await applyModelOverrideForPhase(pi, ctx, "implement");
@@ -71,13 +71,21 @@ export function createExecutionModeApplier(deps: ExecutionModeDeps) {
           // repo here (the implementer is dispatched into the worktree with path-rewriting
           // interception), and the failure was already notified + logged inside
           // ensureWorktreeForExecution. Halt: do NOT dispatch the fy-implement skill.
-          return;
+          return false;
         }
       }
     }
+    return true;
+  }
 
+  /**
+   * Apply the settings-configured execution mode: advance plan → implement and
+   * dispatch the fy-implement skill in the current session.
+   */
+  async function applyExecutionMode(ctx: ExtensionContext): Promise<void> {
+    if (!(await enterImplement(ctx))) return;
     schedulePostTurnFollowUp(expandSkillCommand("/skill:fy-implement", NO_FEATURE_STATE_OVERRIDE, NO_AGENT_NAME));
   }
 
-  return applyExecutionMode;
+  return { applyExecutionMode, enterImplement };
 }

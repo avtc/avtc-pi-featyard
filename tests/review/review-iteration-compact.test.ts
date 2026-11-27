@@ -471,7 +471,11 @@ describe("review iteration compact — plan shouldLoop=false", () => {
     // Result should be empty
     expect((result.content[0] as { text: string }).text).toBe("");
 
-    // Execution handoff should be in stored message (post-compact continuation re-fires phase_ready → applyExecutionMode)
+    // The feature is in implement before the compaction: the follow-up the compaction delivers
+    // carries fy-implement, and nothing else moves the phase on.
+    expect(loadFeatureState("rir-plan-false-compact", null)?.workflow.currentPhase).toBe("implement");
+
+    // Execution handoff should be in stored message; the compaction delivers it, nothing else does
     const stored = globalThis.__piCompactFollowUp as {
       skillName?: string;
       message?: string;
@@ -481,6 +485,48 @@ describe("review iteration compact — plan shouldLoop=false", () => {
     expect(stored.skillName).toBe("fy-implement");
     expect(stored.message).toContain("Continuing to implementation");
     delete globalThis.__piCompactFollowUp;
+    await settleAndDrainPostTurnFollowUp(fake.handlers);
+    expect(fake.sentMessages).toHaveLength(0);
+  });
+
+  test("7b. compact fails (onError) → the feature is in implement and the recovery delivers fy-implement once", async () => {
+    vi.useFakeTimers();
+    try {
+      setSetting("maxPlanReviewRounds", 3);
+      setSetting("minReviewLoops", 0);
+      setSetting("reviewIterationCompact", "compact");
+
+      const { fake, registeredTools, api } = createPiWithToolCapture();
+      writeFeatureStateFile("rir-plan-false-compact-fails", {
+        ...PLAN_ACTIVE_STATE,
+        plan: { doc: null, verifyLoopCount: 0, reviewActive: false, reviewLoopCount: 1 },
+      });
+      const ctx = {
+        ...NO_UI_CTX,
+        compact: (options?: { onError?: (err: Error) => void }) => {
+          options?.onError?.(new Error("nothing to compact (session too small)"));
+        },
+      };
+
+      await workflowMonitorExtension(api as unknown as ExtensionAPI);
+      await fireAllHandlers(fake.handlers, "session_start", { reason: "new" }, ctx as unknown as ExtensionToolContext);
+
+      const phaseReady = registeredTools.find((t) => (t as { name: string }).name === "phase_ready") as ToolDefinition;
+      await phaseReady.execute(
+        "tc-7b",
+        { issuesFound: 0 },
+        undefined,
+        undefined,
+        ctx as unknown as ExtensionToolContext,
+      );
+      await vi.advanceTimersByTimeAsync(DEFERRED_COMPACT_FOLLOWUP_MS);
+
+      expect(loadFeatureState("rir-plan-false-compact-fails", null)?.workflow.currentPhase).toBe("implement");
+      const implementSends = fake.sentMessages.filter((m) => m.message.includes('<skill name="fy-implement"'));
+      expect(implementSends).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

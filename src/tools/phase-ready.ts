@@ -100,6 +100,8 @@ export interface PhaseReadyDeps extends WorkflowTransitionDeps {
   recoverCompactFailure: () => void;
   expandSkillCommand: ExpandSkillCommandFn;
   applyExecutionMode: (ctx: ExtensionContext) => Promise<void>;
+  /** Advance plan → implement without dispatching fy-implement; false when the skill may not run. */
+  enterImplement: (ctx: ExtensionContext) => Promise<boolean>;
   cleanupWorktreeOnFinish: (featureState: FeatureState, ctx: ExtensionContext) => Promise<void>;
   getAutoAgentCallback: () => ReturnType<
     typeof import("../kanban/auto-agent/auto-agent-state-machine.js").getAutoAgentCallback
@@ -290,6 +292,7 @@ export function registerPhaseReady(deps: PhaseReadyDeps): IPhaseReady {
     handleReviewToUatTransition,
     cleanupWorktreeOnFinish,
     applyExecutionMode,
+    enterImplement,
   } = deps;
 
   pi.registerTool({
@@ -398,9 +401,15 @@ export function registerPhaseReady(deps: PhaseReadyDeps): IPhaseReady {
             phaseReadyPassed = true;
             return textResult("");
           }
-          // loops-done: apply execution mode (advance plan → implement + dispatch fy-implement).
-          // fy-implement seeds its todo list from the plan doc on start, so no separate
-          // handoff/coverage-verification message is needed here.
+          // loops-done: advance plan → implement, then dispatch fy-implement — through the
+          // compaction's follow-up when one is started, else directly. The phase moves first:
+          // the follow-up only runs the skill, and the skill's tools and write rules need the
+          // implement phase from its first turn. fy-implement seeds its todo list from the plan
+          // doc on start, so no separate handoff/coverage-verification message is needed here.
+          if (!(await enterImplement(ctx))) {
+            phaseReadyPassed = true;
+            return textResult("");
+          }
           if (
             await triggerContextCompact(
               ctx,
@@ -418,7 +427,7 @@ export function registerPhaseReady(deps: PhaseReadyDeps): IPhaseReady {
             phaseReadyPassed = true;
             return textResult("");
           }
-          await applyExecutionMode(ctx);
+          schedulePostTurnFollowUp(expandSkillCommand("/skill:fy-implement", NO_FEATURE_STATE_OVERRIDE, NO_AGENT_NAME));
           phaseReadyPassed = true;
           return textResult("");
         }

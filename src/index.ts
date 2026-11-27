@@ -429,7 +429,7 @@ async function initWorkflowMonitor(pi: ExtensionAPI, _deps: { todoApi: ReturnTyp
   syncSourceExtensions();
 
   // Execution mode applier (createExecutionModeApplier)
-  const applyExecutionMode = createExecutionModeApplier({
+  const { applyExecutionMode, enterImplement } = createExecutionModeApplier({
     pi,
     handler,
     expandSkillCommand,
@@ -521,6 +521,7 @@ async function initWorkflowMonitor(pi: ExtensionAPI, _deps: { todoApi: ReturnTyp
     applyModelOverrideForPhase,
     handleReviewToUatTransition,
     applyExecutionMode,
+    enterImplement,
     cleanupWorktreeOnFinish: cleanupWorktreeOnFinishWrapper,
     getAutoAgentCallback,
   });
