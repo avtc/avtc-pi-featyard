@@ -56,13 +56,15 @@ The version of `avtc-claude-pi-bridge` the plugin names is published first.
 2. Raise the version. One number serves the repository: the root
    `package.json`, `claude/package.json` (its own version and its
    `avtc-pi-featyard` dependency) and `claude/.claude-plugin/plugin.json`
-   carry it, and `claude:sync-check` fails when they differ. The version's
-   commit is the last of the release.
+   carry it, and `claude:sync-check` fails when they differ.
 3. Publish `avtc-pi-featyard` to npm (`npm stage publish`, then approve it on
    npmjs.com). Its package does not hold `claude/`.
-4. Check the install: copy `claude/` without its `node_modules` to a folder
-   of its own, run `npm install` there, and run the live smoke against it:
-   `node scripts/live-smoke.mjs <that folder>`.
+4. Write the lock and check the install: copy `claude/` without its
+   `node_modules` to a folder of its own, run `npm install` there, and run
+   the live smoke against it: `node scripts/live-smoke.mjs <that folder>`.
+   Commit the `package-lock.json` the install wrote as
+   `claude/package-lock.json`: Claude Code installs a plugin's packages only
+   when its folder holds a lock.
 5. Push `main`. This repository is its own marketplace:
    `.claude-plugin/marketplace.json` lists `./claude`, so the plugin and the
    marketplace change in one push and Claude Code offers the update. People
