@@ -29,6 +29,8 @@ export function _setRmSync(fn: typeof _realRmSync | null): void {
 }
 
 /** Normalize Windows backslashes to forward slashes for consistent git path handling. */
+const NOT_A_REPOSITORY = "not inside a git repository";
+
 function normalizeGitPath(p: string): string {
   return p.replace(/\\/g, "/");
 }
@@ -165,11 +167,15 @@ export async function removeWorktree(opts: RemoveWorktreeOptions): Promise<void>
  *
  * For non-worktree repos: falls back to `--show-toplevel` which returns the
  * repo root directly.
+ *
+ * Rejects outside a git repository: an exec reports git's failure as a
+ * non-zero exit with no output, never as a path.
  */
 export async function resolveMainRepoPath(exec: ExecFn): Promise<string> {
   // First, try --git-common-dir to detect worktrees
   const gitDir = await exec("git rev-parse --git-common-dir");
   const normalized = normalizeGitPath(gitDir.stdout.trim());
+  if (gitDir.exitCode !== 0 || normalized === "") throw new Error(NOT_A_REPOSITORY);
 
   // If the path is absolute (starts with / or a drive letter like C), it's
   // either a worktree or an absolute common-dir path. Strip /.git to get the repo root.
@@ -180,7 +186,9 @@ export async function resolveMainRepoPath(exec: ExecFn): Promise<string> {
   // For relative paths (e.g. ".git" in non-worktree repos), fall back to
   // --show-toplevel which always returns an absolute path.
   const topLevel = await exec("git rev-parse --show-toplevel");
-  return normalizeGitPath(topLevel.stdout.trim());
+  const root = normalizeGitPath(topLevel.stdout.trim());
+  if (topLevel.exitCode !== 0 || root === "") throw new Error(NOT_A_REPOSITORY);
+  return root;
 }
 
 /**

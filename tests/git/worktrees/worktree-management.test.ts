@@ -315,6 +315,19 @@ describe("worktree management", () => {
     const result = await resolveMainRepoPath(mockExec);
     expect(result).toBe("/home/user/project");
   });
+
+  test("resolveMainRepoPath rejects outside a git repository (git exits non-zero)", async () => {
+    const mockExec = vi.fn().mockResolvedValue({ exitCode: 128, stdout: "" });
+    await expect(resolveMainRepoPath(mockExec)).rejects.toThrow(/not inside a git repository/);
+  });
+
+  test("resolveMainRepoPath rejects when --show-toplevel answers nothing", async () => {
+    const mockExec = vi
+      .fn()
+      .mockResolvedValueOnce({ exitCode: 0, stdout: ".git\n" })
+      .mockResolvedValueOnce({ exitCode: 0, stdout: "\n" });
+    await expect(resolveMainRepoPath(mockExec)).rejects.toThrow(/not inside a git repository/);
+  });
 });
 
 describe("detectBaseBranch", () => {

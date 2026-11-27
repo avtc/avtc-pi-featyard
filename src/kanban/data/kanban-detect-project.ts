@@ -5,8 +5,9 @@ import { log } from "../../log.js";
 import type { KanbanDatabase } from "./kanban-database.js";
 
 /**
- * Resolve the main repo path from the given cwd.
- * Handles worktrees by using git to find the main repo.
+ * Resolve the project path of the given cwd: the main repo path (worktrees resolve to
+ * their main repo), or cwd itself outside git — a folder outside git is a project of
+ * its own, the same one a feature started there is filed under.
  * Encapsulates the dynamic import of node:child_process + node:util + worktree.js.
  */
 export async function resolveRepoPath(cwd: string): Promise<string> {
@@ -18,7 +19,12 @@ export async function resolveRepoPath(cwd: string): Promise<string> {
     const { stdout } = await execAsync(cmd, { cwd });
     return { exitCode: 0, stdout };
   };
-  return resolveMainRepoPath(execFn);
+  try {
+    return await resolveMainRepoPath(execFn);
+  } catch (err) {
+    log.info(`[kanban] ${cwd} is not in a git repository (${err}) — its project is the folder itself`);
+    return cwd;
+  }
 }
 
 /**

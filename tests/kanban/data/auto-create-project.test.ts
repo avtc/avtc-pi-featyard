@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 avtc <tarasenkov@gmail.com>
 
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { KanbanDatabase } from "../../../src/kanban/data/kanban-database.js";
-import { detectProject } from "../../../src/kanban/data/kanban-detect-project.js";
+import { KanbanDatabase, normalizeRepoPath } from "../../../src/kanban/data/kanban-database.js";
+import { detectProject, resolveRepoPath } from "../../../src/kanban/data/kanban-detect-project.js";
 
 describe("kanban auto-create project flow", () => {
   let db: KanbanDatabase;
@@ -19,6 +22,17 @@ describe("kanban auto-create project flow", () => {
   test("detectProject returns null when no project exists for repo path", async () => {
     const projectId = await detectProject(db, process.cwd());
     expect(projectId).toBeNull();
+  });
+
+  test("a folder outside git is a project of its own: its features and its board meet at the folder", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "fy-no-git-"));
+    try {
+      expect(normalizeRepoPath(await resolveRepoPath(folder))).toBe(normalizeRepoPath(folder));
+      const projectId = db.createProject({ name: basename(folder), repoPath: folder });
+      expect(await detectProject(db, folder)).toBe(projectId);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   test("auto-create project after detectProject returns null", async () => {
