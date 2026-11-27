@@ -107,13 +107,26 @@ function firstStale(from, to) {
   return found?.isFile() && fs.readFileSync(from).equals(fs.readFileSync(to)) ? null : from;
 }
 
+/**
+ * The folder `npm run claude:link` puts a dependency of the plugin there from: its `file:` folder; for
+ * the hosted package, the repository; for the bridge, its checkout beside the repository. Null when
+ * the package manager installs it.
+ */
+function developmentSourceOf(root, name, spec) {
+  if (spec.startsWith(FILE_SPEC)) return path.resolve(root, "claude", spec.slice(FILE_SPEC.length));
+  if (name === HOSTED) return root;
+  if (name === BRIDGE) return path.join(root, "..", BRIDGE);
+  return null;
+}
+
 /** What is wrong with the development copies in claude/node_modules of the repository in `root`. */
 function copyProblems(root) {
   const claude = path.join(root, "claude");
   const problems = [];
   for (const [name, spec] of Object.entries(readJson(path.join(claude, "package.json")).dependencies ?? {})) {
-    if (typeof spec !== "string" || !spec.startsWith(FILE_SPEC)) continue;
-    const source = path.resolve(claude, spec.slice(FILE_SPEC.length));
+    if (typeof spec !== "string") continue;
+    const source = developmentSourceOf(root, name, spec);
+    if (source === null) continue;
     const place = path.join(claude, "node_modules", name);
     if (!fs.existsSync(path.join(source, "package.json")) || !fs.existsSync(place)) continue;
     for (const entry of shipped(source)) {

@@ -9,18 +9,23 @@
  * The plugin's engine finds the packages it hosts in claude/node_modules,
  * each by its name there. This script puts there:
  *
- * - this repository (`avtc-pi-featyard`: `file:..` in claude/package.json),
- *   as a folder of what the package ships: each of its folders a link, each
- *   of its files a copy. The engine runs the sources as they are, and no
- *   link leads back to a folder that holds it;
+ * - this repository (`avtc-pi-featyard`), whatever claude/package.json names
+ *   for it (`file:..` or the published version), as a folder of what the
+ *   package ships: each of its folders a link, each of its files a copy. The
+ *   engine runs the sources as they are, and no link leads back to a folder
+ *   that holds it;
  * - every dependency of the root package.json, as a link to its folder in
  *   the root node_modules, where an install from the registry would have put
  *   it beside the package;
- * - the bridge (`avtc-claude-pi-bridge`: a `file:` folder in
- *   claude/package.json), as a copy of what it ships. Claude Code loads the
+ * - the bridge (`avtc-claude-pi-bridge`), as a copy of what it ships: from
+ *   its `file:` folder, or, when claude/package.json names a version, from
+ *   the checkout of it beside this repository when there is one (with none,
+ *   the bridge is left to the package manager). Claude Code loads the
  *   plugin's hooks module from it, and loads no file that a link leads out
  *   of the plugin's folder to. Its own dependencies are links into its
  *   node_modules.
+ *
+ * Any other dependency that names a version is left to the package manager.
  *
  * Usage:
  *   node scripts/claude-link-dev.mjs [<repository folder>]
@@ -147,9 +152,20 @@ function place(name, put) {
   results.push(put());
 }
 
+const OWN = manifestOf(ROOT).name;
+const BRIDGE_BESIDE = path.join(ROOT, "..", BRIDGE);
+
+/** The folder a dependency of the plugin is put there from; null when it is left to the package manager. */
+function sourceOf(name, spec) {
+  if (spec.startsWith(FILE_SPEC)) return path.resolve(CLAUDE, spec.slice(FILE_SPEC.length));
+  if (name === OWN) return ROOT;
+  if (name === BRIDGE && fs.existsSync(BRIDGE_BESIDE)) return BRIDGE_BESIDE;
+  return null;
+}
+
 for (const [name, spec] of Object.entries(manifestOf(CLAUDE).dependencies ?? {})) {
-  if (!spec.startsWith(FILE_SPEC)) continue;
-  const folder = path.resolve(CLAUDE, spec.slice(FILE_SPEC.length));
+  const folder = sourceOf(name, spec);
+  if (folder === null) continue;
   if (name !== BRIDGE) {
     place(name, () => mirrored(name, folder));
     continue;

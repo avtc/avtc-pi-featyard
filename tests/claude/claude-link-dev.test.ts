@@ -214,11 +214,29 @@ describe("claude-link-dev", () => {
     expect(run.status).toBe(1);
   });
 
-  it("leaves a dependency that names a version to the package manager", () => {
+  it("puts the repository and the bridge beside it there when the plugin names their published versions", () => {
     dependOn({ [HOSTED]: "1.0.0", [BRIDGE]: "0.1.0" });
     const run = link([root]);
+    expect(run.output).toContain(`mirrored ${HOSTED} <- .`);
+    expect(run.output).toContain(`copied   ${BRIDGE} <- ${path.join("..", BRIDGE)}`);
     expect(run.status).toBe(0);
-    expect(fs.readdirSync(modules)).toEqual(["dep-a"]);
+    expect(leadsTo(path.join(modules, HOSTED, "src"), path.join(root, "src"))).toBe(true);
+    expect(fs.readFileSync(path.join(modules, BRIDGE, "dist", "engine", "main.mjs"), "utf8")).toBe("// engine\n");
+  });
+
+  it("leaves a published bridge to the package manager when no checkout of it is beside the repository", () => {
+    dependOn({ [HOSTED]: "1.0.0", [BRIDGE]: "0.1.0" });
+    fs.rmSync(bridge, { recursive: true });
+    const run = link([root]);
+    expect(run.status).toBe(0);
+    expect(fs.readdirSync(modules).sort()).toEqual(["dep-a", HOSTED]);
+  });
+
+  it("leaves any other dependency that names a version to the package manager", () => {
+    dependOn({ [HOSTED]: "file:..", [BRIDGE]: `file:../../${BRIDGE}`, other: "2.0.0" });
+    const run = link([root]);
+    expect(run.status).toBe(0);
+    expect(fs.existsSync(path.join(modules, "other"))).toBe(false);
   });
 
   it("refuses a call with more than one folder", () => {

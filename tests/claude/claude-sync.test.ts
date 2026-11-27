@@ -309,9 +309,24 @@ describe("the development copies", () => {
     expect(run.status).toBe(1);
   });
 
-  it("are not looked at for a dependency that names a version", () => {
+  it("are looked at against the bridge beside the repository when the plugin names a version of it", () => {
     depend(BRIDGE, "0.1.0");
-    fs.appendFileSync(path.join(temp, BRIDGE, "bin", "pi-bridge-sync.mjs"), "// built again\n");
+    const source = path.join(temp, BRIDGE, "bin", "pi-bridge-sync.mjs");
+    fs.appendFileSync(source, "// built again\n");
+    const run = sync(["--check", root]);
+    expect(run.output).toContain(`claude/node_modules/${BRIDGE} is not as ${source}: run \`npm run claude:link\``);
+    expect(run.status).toBe(1);
+  });
+
+  it("are looked at against the repository when the plugin names the hosted package's version", () => {
+    depend(HOSTED, VERSION);
+    fs.appendFileSync(at(`claude/node_modules/${HOSTED}/package.json`), "\n");
+    expect(sync(["--check", root]).status).toBe(1);
+  });
+
+  it("are not looked at for a dependency that names a version and has no checkout beside the repository", () => {
+    depend(BRIDGE, "0.1.0");
+    fs.rmSync(path.join(temp, BRIDGE), { recursive: true });
     expect(sync(["--check", root]).status).toBe(0);
   });
 
