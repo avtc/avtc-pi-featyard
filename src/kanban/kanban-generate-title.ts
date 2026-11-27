@@ -11,8 +11,8 @@ import type {
   StreamFn,
 } from "@earendil-works/pi-agent-core";
 import type { EventStream, Message, ProviderHeaders } from "@earendil-works/pi-ai/compat";
-import { Type } from "@earendil-works/pi-ai/compat";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
 import { log } from "../log.js";
 
 /** The pi model captured from the active session (or undefined when none). */

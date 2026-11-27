@@ -14,9 +14,9 @@
  * All factory-coupled dependencies are injected via PhaseReadyDeps.
  */
 
-import { Type } from "@earendil-works/pi-ai/compat";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
+import { Type } from "typebox";
 import { NO_COMPACT_CALLBACK, triggerContextCompact } from "../compaction/compact-trigger.js";
 import { syncWorktreeStatus } from "../git/worktrees/worktree-helpers.js";
 import { areAllTodosDone } from "../integrations/todo-integration.js";

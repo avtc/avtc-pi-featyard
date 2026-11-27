@@ -10,7 +10,7 @@ import type {
   StreamFn,
 } from "@earendil-works/pi-agent-core";
 import type { Api, EventStream, Message, Model, ProviderHeaders } from "@earendil-works/pi-ai/compat";
-import { Type } from "@earendil-works/pi-ai/compat";
+import { Type } from "typebox";
 import { log } from "../log.js";
 
 /** Model and registry for LLM-based topic generation. */
