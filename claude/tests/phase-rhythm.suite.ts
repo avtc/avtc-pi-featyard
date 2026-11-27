@@ -13,7 +13,7 @@
 import { type FakeTurn, shellRan } from "avtc-claude-pi-bridge/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { DUAL, expectedSkill, FRESH, NO_ARGS } from "./render-kit.js";
-import { bandOf, closeSessions, type PlayedSession, startSession } from "./session-kit.js";
+import { bandWhen, closeSessions, type PlayedSession, startSession } from "./session-kit.js";
 import { ADVANCE, advance, featureOf, MAIN_LOOP, NO_INPUT, PHASE_READY, ready, settle } from "./turn-kit.js";
 
 const SLUG = "2026-01-05-rhythm-suite";
@@ -86,7 +86,7 @@ describe("a feature from design to done", () => {
     await host.skill("fy-design", DESIGN_DOC);
     let turn = await host.turn(MAIN_LOOP);
     expect(await ready(turn, NO_INPUT)).toEqual(HONORED);
-    expect(await bandOf(session)).toEqual([`🅵 ◧□□□□□□ design #1 · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ◧□□□□□□ design #1 · 1. ${SLUG}`])).toEqual([`🅵 ◧□□□□□□ design #1 · 1. ${SLUG}`]);
     // A second signal in the same turn is answered and changes nothing.
     expect(await ready(turn, NO_INPUT)).toEqual(HONORED);
     expect(await ready(turn, { issuesFound: 0 })).toEqual(HONORED);
@@ -104,7 +104,7 @@ describe("a feature from design to done", () => {
       },
     ]);
     expect(feature(session).workflow.currentPhase).toBe("plan");
-    expect(await bandOf(session)).toEqual([`🅵 ■◧□□□□□ plan · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ■◧□□□□□ plan · 1. ${SLUG}`])).toEqual([`🅵 ■◧□□□□□ plan · 1. ${SLUG}`]);
     const plan = await flight.next(turn, "fy-plan", NO_ARGS, DUAL);
     expect(plan).toContain(`**Design doc:** \`${DESIGN_DOC}\``);
     expect(plan).toContain(`\`${PHASE_READY}\``);
@@ -112,13 +112,13 @@ describe("a feature from design to done", () => {
     // plan: the signal starts the plan review, the next one the implementation.
     turn = await host.turn(MAIN_LOOP);
     expect(await ready(turn, NO_INPUT)).toEqual(HONORED);
-    expect(await bandOf(session)).toEqual([`🅵 ■◧□□□□□ plan #1 · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ■◧□□□□□ plan #1 · 1. ${SLUG}`])).toEqual([`🅵 ■◧□□□□□ plan #1 · 1. ${SLUG}`]);
     await flight.next(turn, "fy-plan-review", "Run plan review iteration #1", DUAL);
 
     turn = await host.turn(MAIN_LOOP);
     expect(await ready(turn, { issuesFound: 0 })).toEqual(HONORED);
     expect(feature(session).workflow.currentPhase).toBe("implement");
-    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ■■◧□□□□ implement · 1. ${SLUG}`])).toEqual([`🅵 ■■◧□□□□ implement · 1. ${SLUG}`]);
     const implement = await flight.next(turn, "fy-implement", NO_ARGS, FRESH);
     expect(implement).toContain(`**Plan doc:** \`${PLAN_DOC}\``);
     expect(implement).toContain(`\`${ADVANCE}\``);
@@ -133,7 +133,9 @@ describe("a feature from design to done", () => {
       result: `Current task: "${FIRST_TASK}".`,
     });
     expect(feature(session).implement).toEqual({ currentTask: FIRST_TASK, taskReviewRounds: { "1-the-reader": 0 } });
-    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · 1. ${SLUG} ▶ ${FIRST_TASK}`]);
+    expect(await bandWhen(session, [`🅵 ■■◧□□□□ implement · 1. ${SLUG} ▶ ${FIRST_TASK}`])).toEqual([
+      `🅵 ■■◧□□□□ implement · 1. ${SLUG} ▶ ${FIRST_TASK}`,
+    ]);
 
     // The task is implemented: the first gate round reaches the model beside the result, in this turn.
     const entry = await advance(turn, { taskToActivate: LAST_TASK });
@@ -172,7 +174,9 @@ describe("a feature from design to done", () => {
       currentTask: LAST_TASK,
       taskReviewRounds: { "1-the-reader": 2, "2-the-writer": 0 },
     });
-    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · 1. ${SLUG} ▶ ${LAST_TASK}`]);
+    expect(await bandWhen(session, [`🅵 ■■◧□□□□ implement · 1. ${SLUG} ▶ ${LAST_TASK}`])).toEqual([
+      `🅵 ■■◧□□□□ implement · 1. ${SLUG} ▶ ${LAST_TASK}`,
+    ]);
 
     // The last task: its gate, then no next task, and the feature is in verify.
     const last = await advance(turn, { taskToActivate: null });
@@ -184,7 +188,7 @@ describe("a feature from design to done", () => {
     });
     expect(feature(session).workflow.currentPhase).toBe("verify");
     expect(feature(session).implement.currentTask).toBeNull();
-    expect(await bandOf(session)).toEqual([`🅵 ■■■◧□□□ verify · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ■■■◧□□□ verify · 1. ${SLUG}`])).toEqual([`🅵 ■■■◧□□□ verify · 1. ${SLUG}`]);
     // The gates were read inside the turn: none of them was entered as a prompt.
     await flight.next(turn, "fy-verify", NO_ARGS, FRESH);
 
@@ -199,20 +203,26 @@ describe("a feature from design to done", () => {
     await turn.call("Bash", { command: "npm test" }, shellRan(0, "Tests  12 passed (12)"));
     expect(await ready(turn, NO_INPUT)).toEqual(HONORED);
     expect(feature(session).workflow.currentPhase).toBe("review");
-    expect(await bandOf(session)).toEqual([`🅵 ■■■■◧□□ review · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ■■■■◧□□ review · 1. ${SLUG}`])).toEqual([`🅵 ■■■■◧□□ review · 1. ${SLUG}`]);
     await flight.next(turn, "fy-review", NO_ARGS, FRESH);
 
     // review: an issue found starts another iteration; none found hands the feature to the person.
     turn = await host.turn(MAIN_LOOP);
     expect(await ready(turn, { issuesFound: 1 })).toEqual(HONORED);
     expect(feature(session).review.reviewLoopCount).toBe(1);
-    expect(await bandOf(session)).toEqual([`🅵 ■■■■◧□□ review #1 · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ■■■■◧□□ review #1 · 1. ${SLUG}`])).toEqual([`🅵 ■■■■◧□□ review #1 · 1. ${SLUG}`]);
     await flight.next(turn, "fy-review", NO_ARGS, FRESH);
 
     turn = await host.turn(MAIN_LOOP);
     expect(await ready(turn, { issuesFound: 0 })).toEqual(HONORED);
     expect(feature(session).workflow.currentPhase).toBe("uat");
-    expect(await bandOf(session)).toEqual([`🅵 ■■■■■◧□ uat · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ■■■■■◧□ uat · 1. ${SLUG}`])).toEqual([`🅵 ■■■■■◧□ uat · 1. ${SLUG}`]);
+    // A toast reaches the host on its own, after the call that showed it answered.
+    await host.until("the hand-off to the person", () =>
+      (host.toasts.at(-1) ?? "").endsWith(
+        `Feature "${SLUG}" is ready for UAT. Work in place, then /fy-next to advance.`,
+      ),
+    );
     const handoff = host.toasts.at(-1) ?? "";
     expect(handoff).toContain(
       "Code Review\n  Round #0: 1 issue found, 0 false positives, 0 cannot-fix\n  Round #1: 0 issues",
@@ -223,8 +233,8 @@ describe("a feature from design to done", () => {
 
     // uat: the person's command lets the feature on to finish, with no turn running.
     expect(await host.command("fy-next", NO_ARGS)).toEqual({ isHosts: false, text: null });
-    expect(host.toasts.at(-1)).toBe("✓ uat completed. Advancing to finish...");
-    expect(await bandOf(session)).toEqual([`🅵 ■■■■■■◧ finish · 1. ${SLUG}`]);
+    await host.until("what /fy-next tells", () => host.toasts.at(-1) === "✓ uat completed. Advancing to finish...");
+    expect(await bandWhen(session, [`🅵 ■■■■■■◧ finish · 1. ${SLUG}`])).toEqual([`🅵 ■■■■■■◧ finish · 1. ${SLUG}`]);
     const finish = await host.nextSubmitted();
     expect(finish).toBe(expectedSkill(session, SLUG, "fy-finish", NO_ARGS, FRESH));
     expect(host.runs.at(-1)).toEqual({ command: "featyard:fy-finish", args: NO_ARGS });
@@ -233,8 +243,8 @@ describe("a feature from design to done", () => {
     turn = await host.turn(MAIN_LOOP);
     expect(await ready(turn, NO_INPUT)).toEqual(HONORED);
     expect(feature(session).completedAt).not.toBeNull();
-    expect(host.toasts.at(-1)).toBe(`Feature "${SLUG}" completed.`);
-    expect(await bandOf(session)).toEqual([`🅵 ■■■■■■■ done · 1. ${SLUG}`]);
+    await host.until("the word of the completion", () => host.toasts.at(-1) === `Feature "${SLUG}" completed.`);
+    expect(await bandWhen(session, [`🅵 ■■■■■■■ done · 1. ${SLUG}`])).toEqual([`🅵 ■■■■■■■ done · 1. ${SLUG}`]);
     await turn.end("Done.", "answer");
 
     // Eight skills started eight turns, each once, and nothing else was entered.
@@ -296,7 +306,7 @@ describe("the plugin's phase tools outside their place", () => {
     await turn.end("Done.", "answer");
     await settle();
     expect(session.host.submits).toEqual([]);
-    expect(await bandOf(session)).toEqual([]);
+    expect(await bandWhen(session, [])).toEqual([]);
   });
 
   it("task_ready_advance is of the implementation alone", async () => {

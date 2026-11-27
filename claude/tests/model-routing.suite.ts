@@ -14,7 +14,7 @@
 import { type FakeHost, spawnOf } from "avtc-claude-pi-bridge/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  bandOf,
+  bandWhen,
   closeSessions,
   type PlayedSession,
   startSession,
@@ -172,14 +172,18 @@ describe("the model of the main loop", () => {
 
     // The follow-up that starts the plan is the first request on the plan's model.
     expect(featureOf(session, SLUG).workflow.currentPhase).toBe("plan");
-    expect(await bandOf(session)).toEqual(bandIn("■◧□□□□□", "plan", ["plan-m"]));
+    expect(await bandWhen(session, bandIn("■◧□□□□□", "plan", ["plan-m"]))).toEqual(
+      bandIn("■◧□□□□□", "plan", ["plan-m"]),
+    );
     expect(await signalTurn(host, NO_INPUT)).toBe("plan-m");
     expect(await signalTurn(host, CLEAN_REVIEW)).toBe("plan-m");
 
     // And so for implement.
     expect(featureOf(session, SLUG).workflow.currentPhase).toBe("implement");
     expect(await mainModel(host)).toBe("impl-m");
-    expect(await bandOf(session)).toEqual(bandIn("■■◧□□□□", "implement", ["impl-m"]));
+    expect(await bandWhen(session, bandIn("■■◧□□□□", "implement", ["impl-m"]))).toEqual(
+      bandIn("■■◧□□□□", "implement", ["impl-m"]),
+    );
   }, 60_000);
 
   it("is the stage's when a skill with a document's path starts the feature at that stage", async () => {
@@ -190,7 +194,9 @@ describe("the model of the main loop", () => {
 
     expect(featureOf(session, SLUG).workflow.currentPhase).toBe("plan");
     expect(await mainModel(host)).toBe("plan-m");
-    expect(await bandOf(session)).toEqual(bandIn("■◧□□□□□", "plan", ["plan-m"]));
+    expect(await bandWhen(session, bandIn("■◧□□□□□", "plan", ["plan-m"]))).toEqual(
+      bandIn("■◧□□□□□", "plan", ["plan-m"]),
+    );
   }, 60_000);
 
   it.each([
@@ -205,7 +211,7 @@ describe("the model of the main loop", () => {
 
     await host.modelSwitch(source, "sonnet");
     expect(await mainModel(host)).toBe("sonnet");
-    expect(await bandOf(session)).toEqual(bandIn("■◧□□□□□", "plan", []));
+    expect(await bandWhen(session, bandIn("■◧□□□□□", "plan", []))).toEqual(bandIn("■◧□□□□□", "plan", []));
 
     // The plan's review is the same phase: the person's model stays. Implement is the next one.
     expect(await signalTurn(host, NO_INPUT)).toBe("sonnet");
@@ -231,6 +237,8 @@ describe("the model of the main loop", () => {
     });
     await host.until("the plan's model", () => host.modelSegments.at(-1) === "plan-m");
     expect(await mainModel(host)).toBe("plan-m");
-    expect(await bandOf(session)).toEqual(bandIn("■◧□□□□□", "plan", ["plan-m"]));
+    expect(await bandWhen(session, bandIn("■◧□□□□□", "plan", ["plan-m"]))).toEqual(
+      bandIn("■◧□□□□□", "plan", ["plan-m"]),
+    );
   }, 60_000);
 });

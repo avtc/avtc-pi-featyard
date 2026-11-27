@@ -14,7 +14,7 @@
 import { type FakeHost, type FakeTurn, shellRan } from "avtc-claude-pi-bridge/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { DUAL, expectedSkill, FRESH } from "./render-kit.js";
-import { bandOf, closeSessions, type PlayedSession, restartEngine, startWith, writeSettings } from "./session-kit.js";
+import { bandWhen, closeSessions, type PlayedSession, restartEngine, startWith, writeSettings } from "./session-kit.js";
 import { advance, callOwn, featureOf, MAIN_LOOP, NO_INPUT, ready, settle } from "./turn-kit.js";
 
 const SLUG = "2026-01-05-compaction-suite";
@@ -114,7 +114,9 @@ describe("a compaction the plugin asks for at a boundary", () => {
     // The host's two signals of the compaction made one follow-up, and the turn's end drained none.
     await settle();
     expect(host.submits).toHaveLength(1);
-    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · 1. ${SLUG} ▶ ${FIRST_TASK}`]);
+    expect(await bandWhen(session, [`🅵 ■■◧□□□□ implement · 1. ${SLUG} ▶ ${FIRST_TASK}`])).toEqual([
+      `🅵 ■■◧□□□□ implement · 1. ${SLUG} ▶ ${FIRST_TASK}`,
+    ]);
 
     // The gate reaches the model in its turn and compacts nothing; the advance to the next task does.
     turn = await host.turn(MAIN_LOOP);
@@ -171,7 +173,7 @@ describe("a compaction the plugin asks for at a boundary", () => {
       REVIEW_FRAMING,
       "Run design review iteration #2",
     ]);
-    expect(await bandOf(session)).toEqual([`🅵 ◧□□□□□□ design #2 · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ◧□□□□□□ design #2 · 1. ${SLUG}`])).toEqual([`🅵 ◧□□□□□□ design #2 · 1. ${SLUG}`]);
 
     // The design's end: the person is asked first, then the plan starts in a compacted context.
     turn = await host.turn(MAIN_LOOP);
@@ -203,7 +205,10 @@ describe("a compaction the plugin asks for at a boundary", () => {
       "✅ 1",
       "In progress: ▶ 2: Write the file\nSerialize and flush.",
     ]);
-    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · 1. ${SLUG}`, "TODO: 1/2 ▶ 2: Write the file"]);
+    expect(await bandWhen(session, [`🅵 ■■◧□□□□ implement · 1. ${SLUG}`, "TODO: 1/2 ▶ 2: Write the file"])).toEqual([
+      `🅵 ■■◧□□□□ implement · 1. ${SLUG}`,
+      "TODO: 1/2 ▶ 2: Write the file",
+    ]);
     await settle();
     expect(host.submits).toHaveLength(1);
   }, 60_000);

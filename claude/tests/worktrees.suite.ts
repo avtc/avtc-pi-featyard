@@ -19,7 +19,6 @@ import { type FakeHost, type FakeTurn, shellRan, TYPED } from "avtc-claude-pi-br
 import { afterEach, describe, expect, it } from "vitest";
 import { expectedAgent, expectedSkill, FRESH, NO_ARGS, NO_TASK } from "./render-kit.js";
 import {
-  bandOf,
   bandWhen,
   closeSessions,
   commitRepo,
@@ -118,7 +117,7 @@ describe("a feature's worktree", () => {
     expect(checkouts(session)).toEqual(["."]);
     const inRepo = { file_path: path.join(repo, "src", "reader.ts") };
     expect(await ranOf(turn, "Read", inRepo)).toEqual(inRepo);
-    expect(await bandOf(session)).toEqual([`🅵 ■◧□□□□□ plan #1 · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ■◧□□□□□ plan #1 · 1. ${SLUG}`])).toEqual([`🅵 ■◧□□□□□ plan #1 · 1. ${SLUG}`]);
 
     // The signal that starts the implementation makes the worktree, and tells the model where it works now.
     expect(await ready(turn, CLEAN_REVIEW)).toEqual({ result: "", context: [IN_WORKTREE] });
@@ -137,7 +136,10 @@ describe("a feature's worktree", () => {
       baseCommitSha: git(session, ["rev-parse", "main"]),
       worktreePath: WORKTREE,
     });
-    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · 1. ${SLUG}`, WORKTREE_LINE]);
+    expect(await bandWhen(session, [`🅵 ■■◧□□□□ implement · 1. ${SLUG}`, WORKTREE_LINE])).toEqual([
+      `🅵 ■■◧□□□□ implement · 1. ${SLUG}`,
+      WORKTREE_LINE,
+    ]);
     // The worktree reaches the project's store by a link of its own, and the base is the project's setting.
     expect(storeOf(path.join(repo, WORKTREE))).toBe(storeOf(repo));
     const settings = path.join(repo, ".claude", `${FEATYARD}-settings.json`);
@@ -286,7 +288,10 @@ describe("a feature's worktree", () => {
     expect(await ranOf(turn, "EnterWorktree", { name: "another" })).toEqual({ name: "another" });
     await turn.end("Done.", "answer");
     // The worktree is still there, for the person to try the feature in and for the merge.
-    expect(await bandOf(session)).toEqual([`🅵 ■■■■■◧□ uat · 1. ${SLUG}`, WORKTREE_LINE]);
+    expect(await bandWhen(session, [`🅵 ■■■■■◧□ uat · 1. ${SLUG}`, WORKTREE_LINE])).toEqual([
+      `🅵 ■■■■■◧□ uat · 1. ${SLUG}`,
+      WORKTREE_LINE,
+    ]);
     expect(checkouts(session)).toEqual([".", WORKTREE]);
 
     // finish: the skill names the worktree; the feature's completion removes it, and its merged branch.
@@ -300,7 +305,7 @@ describe("a feature's worktree", () => {
     turn = await host.turn(MAIN_LOOP);
     expect(await shellOf(turn, "Bash", `git merge ${BRANCH}`)).toEqual({ command: `git merge ${BRANCH}` });
     expect(await ready(turn, NO_INPUT)).toEqual({ result: "" });
-    expect(host.toasts.at(-1)).toBe(`Feature "${SLUG}" completed.`);
+    await host.until("the word of the completion", () => host.toasts.at(-1) === `Feature "${SLUG}" completed.`);
     const done = [`🅵 ■■■■■■■ done · 1. ${SLUG}`];
     expect(await bandWhen(session, done)).toEqual(done);
     expect(checkouts(session)).toEqual(["."]);

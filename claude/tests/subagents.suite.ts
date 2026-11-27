@@ -18,6 +18,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { expectedAgent, NO_FEATURE, NO_TASK } from "./render-kit.js";
 import {
   bandOf,
+  bandWhen,
   closeSessions,
   commitRepo,
   type PlayedSession,
@@ -363,7 +364,7 @@ describe("agents that run while the turn ends", () => {
     await back.end("One more to wait for.", "answer");
     await settle();
     expect(stateOf(session, OTHER_SLUG)).toBeNull();
-    expect(await bandOf(session)).toEqual(band);
+    expect(await bandWhen(session, band)).toEqual(band);
     expect(host.submits).toEqual([]);
 
     // The last report: the model signals the task clean, and the next task is the current one.

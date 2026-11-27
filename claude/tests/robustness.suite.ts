@@ -27,7 +27,6 @@ import { fileURLToPath } from "node:url";
 import { type FakeHost, type RunOutcome, shellRan, TEST_TIMING } from "avtc-claude-pi-bridge/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  bandOf,
   bandWhen,
   closeSessions,
   leftAlone,
@@ -73,7 +72,7 @@ async function shell(host: FakeHost, command: string, ran: ReturnType<typeof she
 async function expectAside(session: PlayedSession, reason: string): Promise<void> {
   const { host } = session;
   expect(host.toasts).toEqual([unavailable(reason)]);
-  expect(await bandOf(session)).toEqual([unavailable(reason)]);
+  expect(await bandWhen(session, [unavailable(reason)])).toEqual([unavailable(reason)]);
   expect(await host.skill("fy-design", DESIGN_DOC)).toBe(skillRefusal(reason));
   expect(await shell(host, PUSH, PUSHED)).toEqual(PUSHED);
   expect(await shell(host, "git stash", STASHED)).toEqual(STASHED);
@@ -159,7 +158,7 @@ describe("an engine that stops answering", () => {
     expect(Date.now() - before).toBeLessThan(2 * REQUEST_TIMEOUT_MS);
     expect(host.availability()).toMatchObject({ kind: "unavailable", reason: { code: "engine-hung" } });
     expect(host.toasts).toEqual([unavailable(HUNG)]);
-    expect(await bandOf(session)).toEqual([unavailable(HUNG)]);
+    expect(await bandWhen(session, [unavailable(HUNG)])).toEqual([unavailable(HUNG)]);
     // A command of the plugin's answers why it is not served; a skill tells the model.
     expect(await host.command("fy-resume", "")).toEqual({ isHosts: false, text: unavailable(HUNG) });
     expect(await host.skill("fy-design-review", "")).toBe(skillRefusal(HUNG));

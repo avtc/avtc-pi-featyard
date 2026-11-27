@@ -15,7 +15,7 @@ import path from "node:path";
 import { TYPED } from "avtc-claude-pi-bridge/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { DUAL, expectedSkill, FRESH, NO_ARGS, SKILLS } from "./render-kit.js";
-import { bandOf, closeSessions, startSession, stateFileOf, stateOf } from "./session-kit.js";
+import { bandWhen, closeSessions, startSession, stateFileOf, stateOf } from "./session-kit.js";
 
 const SLUG = "2026-01-05-skills-suite";
 const DESIGN_DOC = `.featyard/designs/${SLUG}-design.md`;
@@ -58,7 +58,7 @@ describe("a skill the person runs", () => {
       expect(answer, skill).not.toMatch(/`(?:phase_ready|task_ready_advance|add_to_backlog|todo_[a-z]+)`/);
     }
     expect(FLIGHT.map(([skill]) => skill).sort()).toEqual(SKILLS);
-    expect(await bandOf(session)).toEqual([`🅵 ■■■■■■◧ finish · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ■■■■■■◧ finish · 1. ${SLUG}`])).toEqual([`🅵 ■■■■■■◧ finish · 1. ${SLUG}`]);
   });
 
   it("names the plugin's tools, commands and skills as the host knows them", async () => {
@@ -77,14 +77,14 @@ describe("a skill the person runs", () => {
 
   it("fy-plan with a design document's path activates the feature at plan", async () => {
     const session = await startSession({});
-    expect(await bandOf(session)).toEqual([]);
+    expect(await bandWhen(session, [])).toEqual([]);
 
     const answer = await session.host.skill("fy-plan", DESIGN_DOC);
 
     const state = stateOf(session, SLUG);
     expect(state?.featureSlug).toBe(SLUG);
     expect(state?.workflow).toEqual({ currentPhase: "plan", designDoc: DESIGN_DOC, planDoc: null });
-    expect(await bandOf(session)).toEqual([`🅵 ■◧□□□□□ plan · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ■◧□□□□□ plan · 1. ${SLUG}`])).toEqual([`🅵 ■◧□□□□□ plan · 1. ${SLUG}`]);
     expect(answer).toContain(`**Design doc:** \`${DESIGN_DOC}\``);
   });
 
@@ -96,7 +96,7 @@ describe("a skill the person runs", () => {
     const state = stateOf(session, SLUG);
     expect(state?.featureSlug).toBe(SLUG);
     expect(state?.workflow).toEqual({ currentPhase: "implement", designDoc: null, planDoc: PLAN_DOC });
-    expect(await bandOf(session)).toEqual([`🅵 ■■◧□□□□ implement · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ■■◧□□□□ implement · 1. ${SLUG}`])).toEqual([`🅵 ■■◧□□□□ implement · 1. ${SLUG}`]);
     expect(answer).toContain(`**Plan doc:** \`${PLAN_DOC}\``);
   });
 
@@ -105,7 +105,7 @@ describe("a skill the person runs", () => {
 
     await session.host.skill("fy-plan", "docs/notes.md");
 
-    expect(await bandOf(session)).toEqual(["🅵 ■◧□□□□□ plan"]);
+    expect(await bandWhen(session, ["🅵 ■◧□□□□□ plan"])).toEqual(["🅵 ■◧□□□□□ plan"]);
     expect(fs.existsSync(path.dirname(stateFileOf(session, SLUG)))).toBe(false);
   });
 
@@ -117,18 +117,18 @@ describe("a skill the person runs", () => {
     const first = await session.host.skill("fy-design-review", NO_ARGS);
     expect(stateOf(session, SLUG)?.design).toMatchObject({ reviewActive: true, reviewLoopCount: 1 });
     expect(first).toContain("**Review loop:** `0`");
-    expect(await bandOf(session)).toEqual([`🅵 ◧□□□□□□ design #1 · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ◧□□□□□□ design #1 · 1. ${SLUG}`])).toEqual([`🅵 ◧□□□□□□ design #1 · 1. ${SLUG}`]);
 
     const second = await session.host.skill("fy-design-review", NO_ARGS);
     expect(stateOf(session, SLUG)?.design).toMatchObject({ reviewActive: true, reviewLoopCount: 2 });
     expect(second).toContain("**Review loop:** `1`");
-    expect(await bandOf(session)).toEqual([`🅵 ◧□□□□□□ design #2 · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ◧□□□□□□ design #2 · 1. ${SLUG}`])).toEqual([`🅵 ◧□□□□□□ design #2 · 1. ${SLUG}`]);
 
     await session.host.skill("fy-plan", DESIGN_DOC);
     await session.host.skill("fy-plan-review", NO_ARGS);
     expect(stateOf(session, SLUG)?.plan).toMatchObject({ reviewActive: true, reviewLoopCount: 1 });
     expect(stateOf(session, SLUG)?.design).toMatchObject({ reviewLoopCount: 2 });
-    expect(await bandOf(session)).toEqual([`🅵 ■◧□□□□□ plan #1 · 1. ${SLUG}`]);
+    expect(await bandWhen(session, [`🅵 ■◧□□□□□ plan #1 · 1. ${SLUG}`])).toEqual([`🅵 ■◧□□□□□ plan #1 · 1. ${SLUG}`]);
   });
 
   it("is answered with the reason while the engine cannot run", async () => {
@@ -152,6 +152,6 @@ describe("a prompt the person types", () => {
     const typed = "what does the build script do?";
 
     expect(await session.host.prompt(typed, TYPED)).toEqual({ drop: null, text: typed, context: [] });
-    expect(await bandOf(session)).toEqual([]);
+    expect(await bandWhen(session, [])).toEqual([]);
   });
 });
