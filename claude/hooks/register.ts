@@ -215,9 +215,10 @@ export const register: Register = (on) => {
   });
 
   // A hook that fails must never be in a tool's way: the call goes on as if the plugin were not there.
+  // A call of the Agent tool offers the hidden agent types while it runs: the host lists them before the spawn.
   on("tool.call", ($, e, next) => {
     bridge.arm(capsulesOf($));
-    return tools.called(e, next, next.origin.plugin, next.signal);
+    return agents.calling(e.tool, () => tools.called(e, next, next.origin.plugin, next.signal));
   }).catch(($, e, next) => next(e));
 
   // Changes the host's own "ask" alone, and only for a file in the plugin's data folders.
