@@ -192,6 +192,8 @@ describe("featyard's settings pane", () => {
     await host.press(id, "settings-save-global");
     await host.until("the person's file", () => fs.existsSync(files.global));
     expect(readJson(files.global)).toMatchObject({ researcherMinInstances: 3 });
+    // The toast follows the write: under load it lands a moment after the file.
+    await host.until("the save's toast", () => host.toasts.length >= 2);
     expect(host.toasts).toEqual(["Settings saved to project.", "Settings saved as global default."]);
     // Nothing of it is pi's: the home folder stays as it was.
     expect(fs.readdirSync(session.home)).toEqual([]);

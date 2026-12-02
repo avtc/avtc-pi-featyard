@@ -71,6 +71,15 @@ function capsulesOf($: EngineInterface): Capsules {
     sessionInfo: () => $.session.info(),
     sessionModel: () => $.session.model(),
     hookEnv: () => $.process.hookEnv(),
+    hostPlaces: async () => ({
+      loggerDir: (await $.env.get("PI_LOGGER_DIR")) ?? "",
+      configDir: (await $.env.get("CLAUDE_CONFIG_DIR")) ?? "",
+      home: (await $.env.get("HOME")) ?? (await $.env.get("USERPROFILE")) ?? "",
+    }),
+    fsRead: (path) => $.fs.read(path),
+    fsWrite: (path, text) => $.fs.write(path, text),
+    fsList: (dir) => $.fs.list(dir),
+    fsStat: (path) => $.fs.stat(path),
     processRun: (argv) => $.process.run(argv),
     processSpawn: (request) => {
       const stream = $.process.spawn(request);
