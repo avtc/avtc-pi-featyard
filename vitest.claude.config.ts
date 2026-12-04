@@ -9,9 +9,14 @@ import { defineConfig } from "vitest/config";
 // A suite is named `*.suite.ts`: `claude plugin test` runs every `*.test.ts`
 // under the plugin's folder in Claude Code's own loader, where no Node runs.
 // Those are the specs in `claude/plugin-test/`.
+//
+// Each worker starts without the person's environment (worker-env.ts): the engine a
+// suite starts inherits the worker's variables, and takes the person's settings for the
+// session's own when the process that started vitest carries them.
 export default defineConfig({
   test: {
     include: ["claude/tests/**/*.suite.ts"],
+    setupFiles: ["claude/tests/worker-env.ts"],
     testTimeout: 60_000,
     hookTimeout: 60_000,
   },
