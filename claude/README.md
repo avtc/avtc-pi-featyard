@@ -199,6 +199,12 @@ Workflow settings live in `avtc-pi-featyard-settings.json` (Claude Code's config
 
 Coming from featyard on pi? [CLAUDE-CODE-PORT.md](https://github.com/avtc/avtc-pi-featyard/blob/main/docs/CLAUDE-CODE-PORT.md) has the names side by side and what behaves differently.
 
+### Phases and subagents on another provider's model
+
+Phases and subagents can run on a cheaper or local model while the rest stays on Claude. This takes a proxy that routes by model name: [sampling-proxy](https://github.com/avtc/sampling-proxy) (by the same author) keeps your Claude subscription login for Claude models and sends the models you name to other providers. This is optional, and you can use any other proxy that does the same.
+
+Name the model in `pi-bridge/settings.json` by the id the proxy routes, for example `"fy-general-reviewer": "zai/glm-5.3"` under `subagent-models`; the part before the slash is a label of your own. Anthropic does not support routing Claude Code to non-Claude models.
+
 ## Development
 
 The plugin's layout, gates, and release runbook live in [DEVELOPMENT.md](DEVELOPMENT.md).
