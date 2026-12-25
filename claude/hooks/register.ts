@@ -57,7 +57,7 @@ const turns = createTurnHandlers({ bridge, session, compaction, model });
 const prompts = createPromptHandlers({ bridge, session, plugin: PLUGIN, dropAttachments: DROP_ATTACHMENTS });
 const tools = createToolHandlers({ bridge, plugin: PLUGIN });
 const permissions = createPermissionHandlers({ bridge, plugin: PLUGIN, hasDataDirs: HAS_DATA_DIRS });
-const agents = createAgentHandlers({ bridge, plugin: PLUGIN });
+const agents = createAgentHandlers({ bridge, session, model, plugin: PLUGIN });
 const commands = createCommandHandlers({ bridge, session, turns, plugin: PLUGIN });
 const drawing = createDrawingHandlers({ bridge, plugin: PLUGIN });
 attachUi(bridge);
@@ -107,6 +107,7 @@ function capsulesOf($: EngineInterface): Capsules {
     paneClose: (id) => $.ui.close({ id }),
     paneFocus: (id, element) => $.ui.focus({ requestId: id, key: element }),
     redraw: async () => $.ui.invalidate("ui.render"),
+    describeToolsAgain: async () => $.ui.invalidate("tool.describe"),
     hostSettings: () => $.settings.read(),
     toolRegister: (tool) => $.tool.register({ ...tool, inputSchema: tool.inputSchema as Record<string, unknown> }),
     commandRegister: (command) => $.command.register(command),
@@ -229,6 +230,12 @@ export const register: Register = (on) => {
     bridge.arm(capsulesOf($));
     return agents.calling(e.tool, () => tools.called(e, next, next.origin.plugin, next.signal));
   }).catch(($, e, next) => next(e));
+
+  // The Agent tool's description names the models an agent may choose beside the host's own.
+  on("tool.describe", { tool: "Agent" }, ($, e, next) => {
+    bridge.arm(capsulesOf($));
+    return agents.described(e, next, next.signal);
+  });
 
   // Changes the host's own "ask" alone, and only for a file in the plugin's data folders.
   on("tool.check", ($, e, next) => {

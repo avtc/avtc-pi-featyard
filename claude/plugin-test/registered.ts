@@ -446,6 +446,12 @@ export const COMMANDS = [
     description: "Configure Parallel Work Guardrail Settings",
     argumentHint: NO_HINT,
   },
+  {
+    name: "subagent:settings",
+    hostName: "subagent-settings",
+    description: "Configure Subagent Settings",
+    argumentHint: NO_HINT,
+  },
 ];
 
 /** Each role as the type the model is offered, and as its twin, which the model is not offered. */
