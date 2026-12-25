@@ -146,7 +146,7 @@ A queued backlog plus `/fy-auto-agent` lets the harness chew through features on
 | `/fy-continue [note]` | Resume the workflow after a context compaction that waited for you to continue (manual `/compact`, or an automatic compaction at turn end), or after the plugin's process was started anew. Optionally append a note that is sent with the resumed message |
 | `/fy-archive-artifacts <days>` | Archive old workflow artifacts (older than `<days>` days) out of your way; asks before moving anything |
 | `/fy-archive-designs <days>` | Archive old design docs (older than `<days>` days) from both `.featyard/designs` and `docs/featyard/designs`; asks before moving anything |
-| `/todo-settings`, `/parallel-work-guardrail-settings` | Open the settings of the todo list and of the parallel-work guardrail |
+| `/todo-settings`, `/parallel-work-guardrail-settings`, `/subagent-settings` | Open the settings of the todo list, of the parallel-work guardrail, and of the models agents choose for subagents |
 
 `/rewind` does not roll featyard's state back: use `/fy-resume`, `/fy-next` or `/fy-reset`.
 
