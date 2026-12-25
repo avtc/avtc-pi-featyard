@@ -1,11 +1,11 @@
 {
 	"name": "avtc-featyard-claude",
-	"version": "1.3.5",
+	"version": "1.4.0",
 	"private": true,
 	"type": "module",
 	"license": "MIT",
 	"dependencies": {
-		"avtc-pi-featyard": "1.3.5",
+		"avtc-pi-featyard": "1.4.0",
 		"avtc-claude-pi-bridge": "1.1.0"
 	}
 }

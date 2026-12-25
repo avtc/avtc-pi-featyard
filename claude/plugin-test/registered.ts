@@ -15,9 +15,14 @@
 /** What a role's type and its twin are named apart by. */
 export const TWIN = "--dispatch";
 
-/** The tools a role works with; a role that dispatches agents of its own has `Agent` too. */
-const ROLE_TOOLS = ["Read", "Bash", "PowerShell", "Glob", "Grep", "Write", "Edit"];
-const LEAD_TOOLS = [...ROLE_TOOLS, "Agent"];
+/** The tools a role's file names; a role that dispatches agents of its own has `Agent` too. */
+const OWN_TOOLS = ["Read", "Bash", "PowerShell", "Glob", "Grep", "Write", "Edit"];
+/** The todo list's tools: every role has them after its own. */
+const TODO_TOOLS = ["todo_init", "todo_add", "todo_move", "todo_list", "todo_complete"].map(
+  (tool) => `mcp__featyard__${tool}`,
+);
+const ROLE_TOOLS = [...OWN_TOOLS, ...TODO_TOOLS];
+const LEAD_TOOLS = [...OWN_TOOLS, "Agent", ...TODO_TOOLS];
 const ROLE_BODY = "(the role's instructions)";
 const TWIN_DESCRIPTION = "Internal featyard dispatch type — do not select directly.";
 const TWIN_BODY =
