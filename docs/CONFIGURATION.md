@@ -320,7 +320,7 @@ A model is written `label/id`. The part before the slash is a label of your own;
 - A stage's model applies from the turn that starts the phase, and the line above the prompt names it. It is set for each request: Claude Code's own default model stays as it is.
 - A model you choose with `/model` holds until the next phase starts.
 - A subagent runs on the first model one of these names: the dispatch itself, the agent's entry in `subagent-models`, the stage's entry in `stage-models`, the `default-model` of the `avtc-pi-subagent` section. With none, Claude Code decides.
-- **The models an agent may ask for** in a dispatch are Claude Code's own names and the ones of its `modelPicker` setting. `"agent-selectable-models": ["claude/haiku", "zai/*"]` in the `avtc-pi-subagent` section limits them to a list; an entry with a `*` is matched against the whole id. Any other model is ignored, and the agent is told why.
+- **The models an agent may ask for** in a dispatch are Claude Code's own names and the ones of its `modelPicker` setting: ask it for a subagent on `glm-5.3`, and it dispatches `<agent>@glm-5.3`. `"agent-selectable-models": ["claude/haiku", "zai/*"]` in the `avtc-pi-subagent` section limits them to a list; an entry with a `*` is matched against the whole id. Any other model is ignored, and the agent is told why.
 - **`/subagent-settings`** says whose word goes first: `Agent first` (the default), `User config first` (`subagent-models` wins over the dispatch) or `Off` (the dispatch has no say).
 - **A reviewer dispatched as a fork** runs on the session's model, unless a key of `subagent-models` that ends in `-fork` names another: `"fy-design-reviewer-fork"`, `"*-fork"`. It then reads the session's conversation without the prompt cache.
 
