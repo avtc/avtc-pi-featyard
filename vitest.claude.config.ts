@@ -19,5 +19,8 @@ export default defineConfig({
     setupFiles: ["claude/tests/worker-env.ts"],
     testTimeout: 60_000,
     hookTimeout: 60_000,
+    // Each suite starts engines, processes of their own: with a worker for every CPU an engine
+    // may not start in the time a suite waits for it.
+    maxWorkers: "40%",
   },
 });
